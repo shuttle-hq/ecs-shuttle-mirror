@@ -1,0 +1,44 @@
+[package]
+name = "shuttle-backends-internal"
+version = "0.1.0"
+edition.workspace = true
+license = "?"
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+local = []
+requires-docker = []
+logging-in-tests = []
+integration-tests = []
+
+[dependencies]
+shuttle-common = { workspace = true, features = ["models"] }
+
+async-trait = { workspace = true }
+axum = { workspace = true }
+headers = { workspace = true }
+http = { workspace = true }
+openssl = { workspace = true }
+opentelemetry = { workspace = true }
+opentelemetry_sdk = { workspace = true }
+opentelemetry-http = { workspace = true }
+opentelemetry-otlp = { workspace = true }
+rand = { workspace = true }
+serde = { workspace = true }
+sqlx = { workspace = true }
+tower-http = { workspace = true }
+tracing = { workspace = true, features = ["std"] }
+tracing-opentelemetry = { workspace = true }
+tracing-subscriber = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+pretty_assertions = { workspace = true }
+proptest = { workspace = true }
+rstest = { workspace = true }
+test-log = { workspace = true }
+tokio = { workspace = true }
+tower = { workspace = true }

@@ -1,0 +1,33 @@
+version: 0.2
+env:
+  variables:
+    ENVNAME: "dev"
+    APPNAME: "test"
+    SHUTTLE_BETA: "true"
+    SHUTTLE_API: "https://api.dev.shuttle.dev"
+    CONTAINER_IMAGE: "111122223333.dkr.ecr.eu-west-2.amazonaws.com/axum-hello-world"
+    PROJECT_NAME: "e2e"
+  secrets-manager:
+    APP_TEST_API_KEY: "app-test-api-key:$ENVNAME"
+phases:
+  install:
+    commands:
+      - "${CODEBUILD_SRC_DIR}/testing/install.sh"
+  pre_build:
+    commands:
+      - export SHUTTLE_API_KEY="${APP_TEST_API_KEY}"
+      - cd "${HOME}"
+      - source "${HOME}/.cargo/env"
+      # Create a dummy Rust project to use as a source of metadata
+      # The deployment will use a pre-built container image
+      - cargo new --vcs none --name "${PROJECT_NAME}" "${PROJECT_NAME}"
+      - echo "⏩ Configured project environment"
+      - echo "env - ${ENVNAME}"
+      - echo "app - ${APPNAME}"
+  build:
+    commands:
+      - echo "⏩ Testing started on $(date -Isec)"
+      - "${CODEBUILD_SRC_DIR}/testing/test.sh"
+  post_build:
+    commands:
+      - echo "⏩ Testing completed on $(date -Isec)"

@@ -1,0 +1,2 @@
+ALTER TABLE deployments ALTER COLUMN cluster_arn DROP NOT NULL;
+ALTER TABLE deployments ALTER COLUMN state SET NOT NULL;

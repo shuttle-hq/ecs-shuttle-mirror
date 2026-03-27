@@ -1,0 +1,57 @@
+version: 0.2
+env:
+  # Docker secrets are used to avoid getting rate limitted for how many time we push images to ECR.
+  # Apparently it can do that even if we don't push to DockerHub.
+  secrets-manager:
+    DOCKER_USERNAME: "docker-username"
+    DOCKER_PASSWORD: "docker-password"
+phases:
+  install:
+    commands:
+      - docker login -u $DOCKER_USERNAME -p $DOCKER_PASSWORD
+  pre_build:
+    commands:
+      - pip install --upgrade --user awscli
+      - echo `aws --version`
+      - echo Logging in to ECR...
+      # REPOSITORY URL is passed from outside.
+      - aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin $REPOSITORY_URL
+      - docker buildx create --name gigachad-builder --driver docker-container --bootstrap
+      - docker buildx inspect gigachad-builder
+      - echo Configured pre-build environment
+  build:
+    commands:
+      - echo Build started on `date`
+      - echo Building the image...
+      # APPLICATION_NAME is passed from outside and refers to the service name.
+      - TIMESTAMP=$(date +%d%H%M%S%3N) # Adding a timestamp for uniqueness
+      - UNIQUE_TAG=$CODEBUILD_RESOLVED_SOURCE_VERSION-$TIMESTAMP # Combine version and timestamp
+      # Use the hash of the lock file as a buildcache key. If we change a dependency,
+      # we would need to rebuild everything anyway. And if we use a single tag for all the buildcache,
+      # then adding a new dependency in a PR would bust the main cache.
+      # The other solution would be to rely on the branch itself to cache.
+      - LOCK_HASH=$(< Cargo.lock sha1sum | head -c 40)
+      # Cache an main lockfile+application cache and fall back to a lockfile cache in order to use the shared cook layer
+      - BUILDCACHE_1=$REPOSITORY_URL:buildcache-$LOCK_HASH
+      - BUILDCACHE_2=$REPOSITORY_URL:buildcache-$LOCK_HASH-$APPLICATION_NAME
+      - export DOCKER_BUILDKIT=1
+      - |
+        docker build . \
+          --builder gigachad-builder \
+          --push \
+          --target shuttle-$APPLICATION_NAME \
+          --tag $REPOSITORY_URL:$UNIQUE_TAG \
+          --tag $REPOSITORY_URL:latest \
+          --cache-from type=registry,ref=$BUILDCACHE_1 \
+          --cache-from type=registry,ref=$BUILDCACHE_2 \
+          --cache-to type=registry,ref=$BUILDCACHE_1,mode=max,image-manifest=true,oci-mediatypes=true \
+          --cache-to type=registry,ref=$BUILDCACHE_2,mode=max,image-manifest=true,oci-mediatypes=true
+  post_build:
+    commands:
+      - echo Build completed on `date`
+      - echo Writing image definitions file...
+      - printf '{"ImageURI":"%s"}' $REPOSITORY_URL:$UNIQUE_TAG
+      - printf '[{"name":"%s","imageUri":"%s"}]' $APPLICATION_NAME $REPOSITORY_URL:$UNIQUE_TAG > imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json

@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS most_recent_deployment_idx ON deployments(project_id, created_at); 

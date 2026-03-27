@@ -1,0 +1,3335 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Shuttle API",
+    "description": "An OpenAPI 3.1 specification of the Shuttle public API",
+    "termsOfService": "https://shuttle.dev/terms",
+    "contact": {
+      "name": "Shuttle Support",
+      "url": "https://docs.shuttle.dev/support/support",
+      "email": "support@shuttle.dev"
+    },
+    "license": {
+      "name": "?",
+      "identifier": "?"
+    },
+    "version": "0.1.0-alpha"
+  },
+  "paths": {
+    "/admin/account": {
+      "post": {
+        "operationId": "post_account",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "links": {
+              "update_tier": {
+                "operationId": "put_account_tier",
+                "parameters": {
+                  "user_id": "$response.body#/id"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/admin/users/{user_id}/account_tier": {
+      "put": {
+        "operationId": "put_account_tier",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountTierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/device-auth/ws": {
+      "get": {
+        "operationId": "get_device_auth_websocket",
+        "responses": {
+          "101": {
+            "description": ""
+          },
+          "400": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/device-auth/{token}": {
+      "post": {
+        "tags": [
+          "skip-contract-tests"
+        ],
+        "operationId": "post_device_auth_token",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DeviceAuthToken"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects": {
+      "get": {
+        "operationId": "project_list",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreateRequest"
+              },
+              "example": {
+                "name": "shuttlings-next"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            },
+            "links": {
+              "delete_project": {
+                "operationId": "delete_project",
+                "parameters": {
+                  "project": "$response.body#/id"
+                }
+              },
+              "project_status": {
+                "operationId": "project_status",
+                "parameters": {
+                  "project": "$response.body#/id"
+                }
+              },
+              "update_project": {
+                "operationId": "update_project",
+                "parameters": {
+                  "project": "$response.body#/id"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "422": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project_name}/name": {
+      "get": {
+        "operationId": "check_project_name",
+        "parameters": [
+          {
+            "name": "project_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,32}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}": {
+      "get": {
+        "operationId": "project_status",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "put": {
+        "operationId": "update_project",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdateRequest"
+              },
+              "example": {
+                "name": "new-name"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_project",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "patch": {
+        "operationId": "update_project",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdateRequest"
+              },
+              "example": {
+                "name": "new-name"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/archives": {
+      "post": {
+        "operationId": "upload_archive",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/certificates": {
+      "get": {
+        "operationId": "get_project_certificates",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_project_certificate",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCertificateRequest"
+              },
+              "example": {
+                "subject": "chewsday.innit.co.uk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_project_certificate",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteCertificateRequest"
+              },
+              "example": {
+                "subject": "chewsday.innit.co.uk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/config": {
+      "put": {
+        "summary": "Update scaling configuration, replicas and/or compute tier, for a given project.",
+        "description": "This endpoint is called during the provisioning phase of the buildspec to update\nthe project's compute tier based on the build manifest.\n\nWhen the build completes, CodeBuild executes a request to this endpoint with the\nappropriate compute tier extracted from the manifest.",
+        "operationId": "update_project_config",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectConfig"
+              },
+              "example": {
+                "compute_tier": "m"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "patch": {
+        "summary": "Update scaling configuration, replicas and/or compute tier, for a given project.",
+        "description": "This endpoint is called during the provisioning phase of the buildspec to update\nthe project's compute tier based on the build manifest.\n\nWhen the build completes, CodeBuild executes a request to this endpoint with the\nappropriate compute tier extracted from the manifest.",
+        "operationId": "update_project_config",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectConfig"
+              },
+              "example": {
+                "compute_tier": "m"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/deployments": {
+      "get": {
+        "operationId": "deployment_list",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_deployment",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeploymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "delete": {
+        "operationId": "stop_all_deployments",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/deployments/current": {
+      "get": {
+        "operationId": "deployment_current",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DeploymentResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/deployments/{deployment_id}": {
+      "get": {
+        "operationId": "deployment_status",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DeploymentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/deployments/{deployment_id}/logs": {
+      "get": {
+        "operationId": "get_deployment_logs",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DeploymentId"
+            }
+          },
+          {
+            "name": "start_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          },
+          {
+            "name": "end_time",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/deployments/{deployment_id}/redeploy": {
+      "get": {
+        "operationId": "check_redeploy",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DeploymentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "create_redeploy",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "name": "deployment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/DeploymentId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeploymentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "403": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/limits": {
+      "get": {
+        "operationId": "get_project_limits",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLimitsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/resources": {
+      "get": {
+        "summary": "Request all the resource records for a given project.",
+        "operationId": "get_project_resources",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/telemetry/config": {
+      "get": {
+        "operationId": "get_project_telemetry_config",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetryConfigResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "update_project_telemetry_config",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TelemetrySinkConfig"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/projects/{project}/telemetry/config/{sink}": {
+      "delete": {
+        "operationId": "delete_project_telemetry_config",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectId"
+            }
+          },
+          {
+            "name": "sink",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/team-invites/{invite_id}/claim": {
+      "get": {
+        "operationId": "get_claim_team_invite",
+        "parameters": [
+          {
+            "name": "invite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/InviteId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/teams": {
+      "get": {
+        "operationId": "get_teams",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/invites/{invite_id}": {
+      "delete": {
+        "operationId": "delete_team_invite",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserId"
+            }
+          },
+          {
+            "name": "invite_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/InviteId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/members": {
+      "get": {
+        "operationId": "get_team_members",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamMembersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      },
+      "post": {
+        "operationId": "post_team_member",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddTeamMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          },
+          "422": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/teams/{team_id}/members/{user_id}": {
+      "delete": {
+        "operationId": "delete_team_member",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserId"
+            }
+          },
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UserId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": ""
+          },
+          "401": {
+            "description": ""
+          },
+          "404": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "get_self",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/users/me/limits": {
+      "get": {
+        "operationId": "get_account_limits",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountLimitsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    },
+    "/users/{user_id}/usage": {
+      "get": {
+        "tags": [
+          "skip-contract-tests"
+        ],
+        "operationId": "user_usage",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserUsageResponse"
+                },
+                "example": {
+                  "billing_cycle": {
+                    "start": "2025-06-01",
+                    "end": "2025-06-30"
+                  },
+                  "user": {
+                    "custom_domains": {
+                      "used": 1,
+                      "limit": 3
+                    },
+                    "projects": {
+                      "used": 2,
+                      "limit": 10
+                    },
+                    "team_members": {
+                      "used": 1,
+                      "limit": 10
+                    }
+                  },
+                  "projects": {
+                    "proj_01J9YD2VFRK1Z13DNX6FZH2GP3": {
+                      "build_minutes": {
+                        "used": 0,
+                        "limit": 100
+                      },
+                      "vcpu": {
+                        "reserved_hours": 0.25,
+                        "billable_hours": 2.1
+                      },
+                      "daily": [
+                        {
+                          "isodate": "2025-06-01",
+                          "build_minutes": 0,
+                          "reserved_vcpu_hours": 6.0,
+                          "billable_vcpu_hours": 0.0,
+                          "avg_cpu_utilised": 6.93,
+                          "avg_mem_utilised": 1.0,
+                          "max_cpu_reserved": 256.0,
+                          "max_mem_reserved": 512.0,
+                          "min_cpu_reserved": 256.0,
+                          "min_mem_reserved": 512.0,
+                          "runtime_minutes": 1440
+                        }
+                      ]
+                    },
+                    "proj_01JH2R9ZPBENVN5HDJK111MY4H": {
+                      "build_minutes": {
+                        "used": 2630,
+                        "limit": 2000
+                      },
+                      "vcpu": {
+                        "reserved": 0.25,
+                        "billable_hours": 2.1
+                      },
+                      "daily": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": ""
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountLimitsResponse": {
+        "type": "object",
+        "properties": {
+          "active_projects_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of active projects the user currently has",
+            "minimum": 0
+          },
+          "active_projects_limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of projects the user may have active at once",
+            "minimum": 0
+          },
+          "certificate_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of custom domains the user currently has",
+            "minimum": 0
+          },
+          "certificate_limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of custom domains the user may have total",
+            "minimum": 0
+          },
+          "projects_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of projects the user currently has",
+            "minimum": 0
+          },
+          "projects_limit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Number of projects the user may have total",
+            "minimum": 0
+          }
+        }
+      },
+      "AccountTier": {
+        "type": "string",
+        "enum": [
+          "basic",
+          "protrial",
+          "pendingpaymentpro",
+          "cancelledpro",
+          "pro",
+          "growth",
+          "employee",
+          "admin"
+        ]
+      },
+      "AddCertificateRequest": {
+        "type": "object",
+        "required": [
+          "subject"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "AddTeamMemberRequest": {
+        "type": "object",
+        "description": "Provide user id to add user.\nProvide email address to invite user via email.",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TeamRole",
+                "description": "Role of the user in the team"
+              }
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "BetterstackConfig": {
+        "type": "object",
+        "required": [
+          "source_token"
+        ],
+        "properties": {
+          "ingesting_host": {
+            "type": "string"
+          },
+          "source_token": {
+            "type": "string"
+          }
+        }
+      },
+      "BuildArchitecture": {
+        "type": "string",
+        "enum": [
+          "x86_64",
+          "arm64"
+        ]
+      },
+      "BuildArgs": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/BuildArgsRust"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Rust"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "BuildArgsRust": {
+        "type": "object",
+        "required": [
+          "cargo_chef",
+          "cargo_build",
+          "no_default_features",
+          "mold"
+        ],
+        "properties": {
+          "binary_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cargo binary name to compile"
+          },
+          "cargo_build": {
+            "type": "boolean",
+            "description": "Build with the built in `cargo build` setup"
+          },
+          "cargo_chef": {
+            "type": "boolean",
+            "description": "Use the built in cargo chef setup for caching"
+          },
+          "features": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "comma-separated list of features to activate"
+          },
+          "mold": {
+            "type": "boolean",
+            "description": "Use the mold linker"
+          },
+          "no_default_features": {
+            "type": "boolean",
+            "description": "Passed on to `cargo build`"
+          },
+          "package_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The cargo package name to compile"
+          },
+          "shuttle_runtime_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Version of shuttle-runtime used by this crate"
+          }
+        }
+      },
+      "BuildId": {
+        "type": "string",
+        "pattern": "^bld_[A-Z0-9]{26}$"
+      },
+      "BuildMeta": {
+        "type": "object",
+        "properties": {
+          "git_branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "git_commit_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "git_commit_msg": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "git_dirty": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        }
+      },
+      "CertId": {
+        "type": "string",
+        "pattern": "^cert_[A-Z0-9]{26}$"
+      },
+      "CertificateListResponse": {
+        "type": "object",
+        "required": [
+          "certificates"
+        ],
+        "properties": {
+          "certificates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateResponse"
+            }
+          }
+        }
+      },
+      "CertificateResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "subject",
+          "serial_hex",
+          "not_after"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "not_after": {
+            "type": "string"
+          },
+          "serial_hex": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "ComputeTier": {
+        "type": "string",
+        "enum": [
+          "xs",
+          "s",
+          "m",
+          "l",
+          "xl",
+          "xxl"
+        ]
+      },
+      "CreateAccountRequest": {
+        "type": "object",
+        "required": [
+          "auth0_id",
+          "account_tier"
+        ],
+        "properties": {
+          "account_tier": {
+            "$ref": "#/components/schemas/AccountTier"
+          },
+          "auth0_id": {
+            "type": "string"
+          }
+        }
+      },
+      "DatadogConfig": {
+        "type": "object",
+        "required": [
+          "api_key"
+        ],
+        "properties": {
+          "api_key": {
+            "type": "string"
+          }
+        }
+      },
+      "DeleteCertificateRequest": {
+        "type": "object",
+        "required": [
+          "subject"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string"
+          }
+        }
+      },
+      "DeploymentId": {
+        "type": "string",
+        "pattern": "^depl_[A-Z0-9]{26}$"
+      },
+      "DeploymentListResponse": {
+        "type": "object",
+        "required": [
+          "deployments"
+        ],
+        "properties": {
+          "deployments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentResponse"
+            }
+          }
+        }
+      },
+      "DeploymentRequest": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "Build an image from the source code in an attached zip archive",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/DeploymentRequestBuildArchive",
+                "description": "Build an image from the source code in an attached zip archive"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "BuildArchive"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Use this image directly. Can be used to skip the build step.",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/DeploymentRequestImage",
+                "description": "Use this image directly. Can be used to skip the build step."
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Image"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "DeploymentRequestBuildArchive": {
+        "type": "object",
+        "required": [
+          "archive_version_id"
+        ],
+        "properties": {
+          "archive_version_id": {
+            "type": "string",
+            "description": "The S3 object version ID of the archive to use"
+          },
+          "build_args": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BuildArgs"
+              }
+            ]
+          },
+          "build_meta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BuildMeta"
+              }
+            ]
+          },
+          "infra": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InfraRequest"
+              }
+            ]
+          },
+          "secrets": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Secrets to add before this deployment.\nTODO: Remove this in favour of a separate secrets uploading action.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DeploymentRequestImage": {
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "properties": {
+          "image": {
+            "type": "string"
+          },
+          "secrets": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "TODO: Remove this in favour of a separate secrets uploading action.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DeploymentResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "state",
+          "created_at",
+          "updated_at",
+          "uris"
+        ],
+        "properties": {
+          "build_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "build_meta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BuildMeta"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "redeployment_of": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/DeploymentState"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "URIs where this deployment can currently be reached (only relevant for Running state)"
+          }
+        }
+      },
+      "DeploymentState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "building",
+          "running",
+          "inprogress",
+          "stopped",
+          "stopping",
+          "failed"
+        ]
+      },
+      "DeviceAuthToken": {
+        "type": "string",
+        "format": "password",
+        "pattern": "^[a-zA-Z0-9]{16}$"
+      },
+      "GenericOtelConfig": {
+        "type": "object",
+        "required": [
+          "endpoint",
+          "grpc",
+          "logs",
+          "traces",
+          "metrics"
+        ],
+        "properties": {
+          "authorization": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set either the full authorization header or just the bearer token"
+          },
+          "bearer_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Set either the full authorization header or just the bearer token"
+          },
+          "compression": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Add http/grpc compression to exporter. Example: gzip"
+          },
+          "endpoint": {
+            "type": "string",
+            "description": "Endpoint for the exporter to target"
+          },
+          "grpc": {
+            "type": "boolean",
+            "description": "true: otlp, false: otlphttp"
+          },
+          "logs": {
+            "type": "boolean",
+            "description": "Enable logs pipeline (if included in tier)"
+          },
+          "metrics": {
+            "type": "boolean",
+            "description": "Enable metrics pipeline"
+          },
+          "traces": {
+            "type": "boolean",
+            "description": "Enable traces pipeline (if included in tier)"
+          }
+        }
+      },
+      "GithubInstallationRepo": {
+        "type": "object",
+        "required": [
+          "installation_id",
+          "repo_id",
+          "owner",
+          "name"
+        ],
+        "properties": {
+          "installation_id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "repo_id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "GithubRepoLink": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "repo"
+        ],
+        "properties": {
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "repo": {
+            "$ref": "#/components/schemas/GithubInstallationRepo"
+          }
+        }
+      },
+      "GrafanaCloudConfig": {
+        "type": "object",
+        "required": [
+          "token",
+          "endpoint",
+          "instance_id"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "instance_id": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        }
+      },
+      "InfraRequest": {
+        "type": "object",
+        "properties": {
+          "instance_size": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComputeTier"
+              }
+            ]
+          },
+          "replicas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "InviteId": {
+        "type": "string",
+        "pattern": "^inv_[A-Z0-9]{26}$"
+      },
+      "LogItem": {
+        "type": "object",
+        "required": [
+          "timestamp",
+          "source",
+          "line"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "description": "Which container / log stream this line came from"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "LogfireConfig": {
+        "type": "object",
+        "required": [
+          "write_token"
+        ],
+        "properties": {
+          "endpoint": {
+            "type": "string"
+          },
+          "write_token": {
+            "type": "string"
+          }
+        }
+      },
+      "LogsResponse": {
+        "type": "object",
+        "required": [
+          "logs"
+        ],
+        "properties": {
+          "logs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LogItem"
+            }
+          }
+        }
+      },
+      "ProjectCreateRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,32}$"
+          }
+        }
+      },
+      "ProjectId": {
+        "type": "string",
+        "pattern": "^proj_[A-Z0-9]{26}$"
+      },
+      "ProjectLimitsResponse": {
+        "type": "object",
+        "properties": {
+          "can_add_certificate": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether a custom domain can be added"
+          },
+          "can_deploy": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether this project can be deployed or redeployed"
+          },
+          "full_telemetry_enabled": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether upgraded telemetry is enabled for new deployments"
+          },
+          "max_compute_tier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComputeTier",
+                "description": "Highest instance size available for this project"
+              }
+            ]
+          }
+        }
+      },
+      "ProjectListResponse": {
+        "type": "object",
+        "required": [
+          "projects"
+        ],
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectResponse"
+            }
+          }
+        }
+      },
+      "ProjectResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "user_id",
+          "created_at",
+          "uris"
+        ],
+        "properties": {
+          "compute_tier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComputeTier"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deployment_state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeploymentState",
+                "description": "State of the current deployment if one exists (something has been deployed)."
+              }
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name"
+          },
+          "repo_link": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/GithubRepoLink"
+              }
+            ]
+          },
+          "team_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Team project belongs to"
+          },
+          "uris": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "URIs where running deployments can be reached"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Project owner"
+          }
+        }
+      },
+      "ProjectUpdateRequest": {
+        "type": "object",
+        "description": "Set wanted field(s) to Some to update those parts of the project",
+        "properties": {
+          "config": {
+            "description": "Project runtime configuration"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Change display name",
+            "pattern": "^[a-z0-9-]{1,32}$"
+          },
+          "remove_from_team": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Transfer away from current team"
+          },
+          "team_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Transfer to a team",
+            "pattern": "^team_[A-Z0-9]{26}$"
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Transfer to other user",
+            "pattern": "^user_[A-Z0-9]{26}$"
+          }
+        }
+      },
+      "ProjectUsageBuild": {
+        "type": "object",
+        "description": "Build Minutes subquery for the [`ProjectUsageResponse`] struct",
+        "required": [
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Limit of build minutes for this project, before additional charges are liable.",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Number of build minutes used by this project.",
+            "minimum": 0
+          }
+        }
+      },
+      "ProjectUsageDaily": {
+        "type": "object",
+        "required": [
+          "avg_cpu_utilised",
+          "avg_mem_utilised",
+          "billable_vcpu_hours",
+          "build_minutes",
+          "isodate",
+          "max_cpu_reserved",
+          "max_mem_reserved",
+          "min_cpu_reserved",
+          "min_mem_reserved",
+          "reserved_vcpu_hours",
+          "runtime_minutes"
+        ],
+        "properties": {
+          "avg_cpu_utilised": {
+            "type": "number",
+            "format": "float"
+          },
+          "avg_mem_utilised": {
+            "type": "number",
+            "format": "float"
+          },
+          "billable_vcpu_hours": {
+            "type": "number",
+            "format": "float"
+          },
+          "build_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "isodate": {
+            "type": "string",
+            "format": "date"
+          },
+          "max_cpu_reserved": {
+            "type": "number",
+            "format": "float"
+          },
+          "max_mem_reserved": {
+            "type": "number",
+            "format": "float"
+          },
+          "min_cpu_reserved": {
+            "type": "number",
+            "format": "float"
+          },
+          "min_mem_reserved": {
+            "type": "number",
+            "format": "float"
+          },
+          "reserved_vcpu_hours": {
+            "type": "number",
+            "format": "float"
+          },
+          "runtime_minutes": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "ProjectUsageResponse": {
+        "type": "object",
+        "description": "Sub-Response for the /user/me/usage backend endpoint",
+        "required": [
+          "build_minutes",
+          "vcpu",
+          "daily"
+        ],
+        "properties": {
+          "build_minutes": {
+            "$ref": "#/components/schemas/ProjectUsageBuild",
+            "description": "Show the build minutes clocked against this Project."
+          },
+          "daily": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectUsageDaily"
+            },
+            "description": "Daily usage breakdown for this project"
+          },
+          "vcpu": {
+            "$ref": "#/components/schemas/ProjectUsageVCPU",
+            "description": "Show the VCPU used by this project on the container platform."
+          }
+        }
+      },
+      "ProjectUsageVCPU": {
+        "type": "object",
+        "description": "VCPU subquery for the [`ProjectUsageResponse`] struct",
+        "required": [
+          "reserved_hours",
+          "billable_hours"
+        ],
+        "properties": {
+          "billable_hours": {
+            "type": "number",
+            "format": "float",
+            "description": "Used VCPU hours beyond the included reserved VCPU hours for a project."
+          },
+          "reserved_hours": {
+            "type": "number",
+            "format": "float",
+            "description": "Used reserved VCPU hours for a project."
+          }
+        }
+      },
+      "ResourceId": {
+        "type": "string",
+        "pattern": "^res_[A-Z0-9]{26}$"
+      },
+      "ResourceListResponse": {
+        "type": "object",
+        "required": [
+          "resources"
+        ],
+        "properties": {
+          "resources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResourceResponse"
+            }
+          }
+        }
+      },
+      "ResourceResponse": {
+        "type": "object",
+        "required": [
+          "type",
+          "state",
+          "config",
+          "output"
+        ],
+        "properties": {
+          "config": {
+            "description": "The config used when creating this resource. Use the `r#type` to know how to parse this data."
+          },
+          "output": {
+            "description": "The output type for this resource, if state is Ready. Use the `r#type` to know how to parse this data."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ResourceState"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ResourceType"
+          }
+        }
+      },
+      "ResourceState": {
+        "type": "string",
+        "description": "The resource state represents the stage of the provisioning process the resource is in.",
+        "enum": [
+          "authorizing",
+          "provisioning",
+          "failed",
+          "ready",
+          "deleting",
+          "deleted"
+        ]
+      },
+      "ResourceType": {
+        "type": "string",
+        "enum": [
+          "database::shared::postgres",
+          "database::aws_rds::postgres",
+          "database::aws_rds::mysql",
+          "database::aws_rds::mariadb",
+          "secrets",
+          "container"
+        ]
+      },
+      "Subscription": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "quantity",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SubscriptionType"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SubscriptionType": {
+        "type": "string",
+        "enum": [
+          "pro",
+          "rds"
+        ]
+      },
+      "TeamId": {
+        "type": "string",
+        "pattern": "^team_[A-Z0-9]{26}$"
+      },
+      "TeamInvite": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "expires_at"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRole",
+            "description": "Role of the user in the team"
+          }
+        }
+      },
+      "TeamListResponse": {
+        "type": "object",
+        "required": [
+          "teams"
+        ],
+        "properties": {
+          "teams": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamResponse"
+            }
+          }
+        }
+      },
+      "TeamMembersResponse": {
+        "type": "object",
+        "required": [
+          "members",
+          "invites"
+        ],
+        "properties": {
+          "invites": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamInvite"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamMembership"
+            }
+          }
+        }
+      },
+      "TeamMembership": {
+        "type": "object",
+        "required": [
+          "user_id",
+          "role"
+        ],
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Auth0 primary email"
+          },
+          "nickname": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Auth0 display name"
+          },
+          "picture": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "URL to profile picture"
+          },
+          "role": {
+            "$ref": "#/components/schemas/TeamRole",
+            "description": "Role of the user in the team"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        }
+      },
+      "TeamResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "membership"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "membership": {
+            "$ref": "#/components/schemas/TeamMembership",
+            "description": "Membership info of the calling user"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name"
+          }
+        }
+      },
+      "TeamRole": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "admin",
+          "member"
+        ]
+      },
+      "TelemetryConfigResponse": {
+        "type": "object",
+        "description": "A safe-for-display representation of the current telemetry export configuration for a given project",
+        "properties": {
+          "betterstack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelemetrySinkStatus"
+              }
+            ]
+          },
+          "datadog": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelemetrySinkStatus"
+              }
+            ]
+          },
+          "generic": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelemetrySinkStatus"
+              }
+            ]
+          },
+          "grafana_cloud": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelemetrySinkStatus"
+              }
+            ]
+          },
+          "logfire": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TelemetrySinkStatus"
+              }
+            ]
+          }
+        }
+      },
+      "TelemetrySinkConfig": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "[Betterstack](https://betterstack.com/docs/logs/open-telemetry/)",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/BetterstackConfig",
+                "description": "[Betterstack](https://betterstack.com/docs/logs/open-telemetry/)"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "betterstack"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "[Datadog](https://docs.datadoghq.com/opentelemetry/collector_exporter/otel_collector_datadog_exporter)",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/DatadogConfig",
+                "description": "[Datadog](https://docs.datadoghq.com/opentelemetry/collector_exporter/otel_collector_datadog_exporter)"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "datadog"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "[Grafana Cloud](https://grafana.com/docs/grafana-cloud/send-data/otlp/)",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/GrafanaCloudConfig",
+                "description": "[Grafana Cloud](https://grafana.com/docs/grafana-cloud/send-data/otlp/)"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "grafana_cloud"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "[Logfire](https://logfire.pydantic.dev/docs/how-to-guides/alternative-clients/)",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/LogfireConfig",
+                "description": "[Logfire](https://logfire.pydantic.dev/docs/how-to-guides/alternative-clients/)"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "logfire"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Generic config for Otel sinks that only need a host and Bearer token",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "$ref": "#/components/schemas/GenericOtelConfig",
+                "description": "Generic config for Otel sinks that only need a host and Bearer token"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "generic_otel"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Internal Debugging",
+            "required": [
+              "content",
+              "type"
+            ],
+            "properties": {
+              "content": {
+                "description": "Internal Debugging"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "debug"
+                ]
+              }
+            }
+          }
+        ],
+        "description": "The user-supplied config required to export telemetry to a given external sink"
+      },
+      "TelemetrySinkStatus": {
+        "type": "object",
+        "description": "Status of a telemetry export configuration for an external sink",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Indicates that the associated project is configured to export telemetry data to this sink"
+          }
+        }
+      },
+      "UpdateAccountTierRequest": {
+        "type": "object",
+        "required": [
+          "account_tier"
+        ],
+        "properties": {
+          "account_tier": {
+            "$ref": "#/components/schemas/AccountTier"
+          }
+        }
+      },
+      "UpdateProjectConfig": {
+        "type": "object",
+        "properties": {
+          "architecture": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BuildArchitecture"
+              }
+            ]
+          },
+          "compute_tier": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ComputeTier"
+              }
+            ]
+          },
+          "replicas": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "UploadArchiveResponse": {
+        "type": "object",
+        "required": [
+          "archive_version_id"
+        ],
+        "properties": {
+          "archive_version_id": {
+            "type": "string",
+            "description": "The S3 object version ID of the uploaded object"
+          }
+        }
+      },
+      "UserBillingCycle": {
+        "type": "object",
+        "description": "Sub-Response for the /user/me/usage backend endpoint",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "end": {
+            "type": "string",
+            "format": "date",
+            "description": "Billing cycle end, or end of month from user creation\ndepending on the account tier"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "description": "Billing cycle start, or monthly from user creation\ndepending on the account tier"
+          }
+        }
+      },
+      "UserId": {
+        "type": "string",
+        "pattern": "^user_[A-Z0-9]{26}$"
+      },
+      "UserOverviewResponse": {
+        "type": "object",
+        "required": [
+          "custom_domains",
+          "projects"
+        ],
+        "properties": {
+          "custom_domains": {
+            "$ref": "#/components/schemas/UserUsageCustomDomains"
+          },
+          "projects": {
+            "$ref": "#/components/schemas/UserUsageProjects"
+          },
+          "team_members": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserUsageTeamMembers"
+              }
+            ]
+          }
+        }
+      },
+      "UserResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "account_tier"
+        ],
+        "properties": {
+          "account_tier": {
+            "$ref": "#/components/schemas/AccountTier"
+          },
+          "auth0_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Auth0 id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "flags": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "id": {
+            "type": "string"
+          },
+          "key": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subscriptions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Subscription"
+            }
+          },
+          "suspended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "UserUsageCustomDomains": {
+        "type": "object",
+        "required": [
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "UserUsageProjects": {
+        "type": "object",
+        "required": [
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "UserUsageResponse": {
+        "type": "object",
+        "description": "Response for the /user/me/usage backend endpoint",
+        "required": [
+          "projects"
+        ],
+        "properties": {
+          "billing_cycle": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserBillingCycle",
+                "description": "Billing cycle for user, will be None if no usage data exists for user."
+              }
+            ]
+          },
+          "projects": {
+            "type": "object",
+            "description": "HashMap of project related metrics for this cycle keyed by project_id. Will be empty\nif no project usage data exists for user.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProjectUsageResponse"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "user": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UserOverviewResponse",
+                "description": "User overview information including project and domain counts"
+              }
+            ]
+          }
+        }
+      },
+      "UserUsageTeamMembers": {
+        "type": "object",
+        "required": [
+          "used",
+          "limit"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  },
+  "externalDocs": {
+    "url": "https://docs.shuttle.dev/",
+    "description": null
+  }
+}

@@ -1,0 +1,11 @@
+*
+
+!**/Dockerfile
+!**/Cargo.toml
+!**/Cargo.lock
+!**/.dockerignore
+
+!proxy/
+!control/
+!migrations/
+!backends-internal/

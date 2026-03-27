@@ -1,0 +1,132 @@
+{
+  "version": "0",
+  "id": "41f71a1e-671d-2b73-a5c1-fe4096d034e9",
+  "detail-type": "ECS Task State Change",
+  "source": "aws.ecs",
+  "account": "111122223333",
+  "time": "2024-12-08T04:23:26Z",
+  "region": "eu-west-2",
+  "replay-name": "dump-90b64d53-b713-4cea-819d-a1c454dd9dc7",
+  "resources": [
+    "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f"
+  ],
+  "detail": {
+    "attachments": [
+      {
+        "id": "727438d0-f747-406f-b657-3e30eb313edd",
+        "type": "eni",
+        "status": "DELETED",
+        "details": [
+          {
+            "name": "subnetId",
+            "value": "subnet-02bcae02fae83eef4"
+          },
+          {
+            "name": "networkInterfaceId",
+            "value": "eni-076b90630c24bead6"
+          },
+          {
+            "name": "macAddress",
+            "value": "0a:88:35:96:9b:2b"
+          },
+          {
+            "name": "privateDnsName",
+            "value": "ip-10-15-83-152.eu-west-2.compute.internal"
+          },
+          {
+            "name": "privateIPv4Address",
+            "value": "10.15.83.152"
+          }
+        ]
+      },
+      {
+        "id": "dc6c8260-7cba-4185-943c-6558ef63f525",
+        "type": "sdi",
+        "status": "DELETED",
+        "details": []
+      }
+    ],
+    "attributes": [
+      {
+        "name": "ecs.cpu-architecture",
+        "value": "x86_64"
+      }
+    ],
+    "availabilityZone": "eu-west-2b",
+    "capacityProviderName": "FARGATE",
+    "clusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/production-user-cluster-fargate-1",
+    "connectivity": "CONNECTED",
+    "connectivityAt": "2024-11-12T13:37:59.458Z",
+    "containers": [
+      {
+        "containerArn": "arn:aws:ecs:eu-west-2:111122223333:container/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f/624f768f-ec06-4ad8-92ea-cf31bfa558fa",
+        "exitCode": 137,
+        "lastStatus": "STOPPED",
+        "name": "sidecar",
+        "image": "730335342295.dkr.ecr.eu-west-2.amazonaws.com/sidecar@sha256:6f51e2f1d00fb03b36ca9b24a233dbc2a8792d8b2f813482a0d46be13b37b87a",
+        "imageDigest": "sha256:6f51e2f1d00fb03b36ca9b24a233dbc2a8792d8b2f813482a0d46be13b37b87a",
+        "runtimeId": "847e7eb922ad4b39a0eef369877fa19f-0490220192",
+        "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f",
+        "networkInterfaces": [
+          {
+            "attachmentId": "727438d0-f747-406f-b657-3e30eb313edd",
+            "privateIpv4Address": "10.15.83.152"
+          }
+        ],
+        "cpu": "0"
+      },
+      {
+        "containerArn": "arn:aws:ecs:eu-west-2:111122223333:container/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f/ac0af760-8de7-4500-99ca-51ba2d45706b",
+        "exitCode": 137,
+        "lastStatus": "STOPPED",
+        "name": "runtime",
+        "image": "111122223333.dkr.ecr.eu-west-2.amazonaws.com/proj_01jav71tfvf70b3cc6s032rfhq:bld_01JCG8ZWZBZETAWVPS2KCCQZTV",
+        "imageDigest": "sha256:ef5585690b018e0baaf616db53c0d6fc478de42c9d82d243ae67916c3ed45c23",
+        "runtimeId": "847e7eb922ad4b39a0eef369877fa19f-1153448235",
+        "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f",
+        "networkInterfaces": [
+          {
+            "attachmentId": "727438d0-f747-406f-b657-3e30eb313edd",
+            "privateIpv4Address": "10.15.83.152"
+          }
+        ],
+        "cpu": "0"
+      }
+    ],
+    "cpu": "256",
+    "createdAt": "2024-11-12T13:37:55.932Z",
+    "desiredStatus": "STOPPED",
+    "enableExecuteCommand": false,
+    "ephemeralStorage": {
+      "sizeInGiB": 20
+    },
+    "executionStoppedAt": "2024-12-08T04:22:21.668Z",
+    "group": "service:proj_01JAV71TFVF70B3CC6S032RFHQ",
+    "launchType": "FARGATE",
+    "lastStatus": "STOPPED",
+    "memory": "512",
+    "overrides": {
+      "containerOverrides": [
+        {
+          "name": "sidecar"
+        },
+        {
+          "name": "runtime"
+        }
+      ]
+    },
+    "platformVersion": "1.4.0",
+    "pullStartedAt": "2024-11-12T13:38:10.296Z",
+    "pullStoppedAt": "2024-11-12T13:38:16.726Z",
+    "startedAt": "2024-11-12T13:38:26.236Z",
+    "startedBy": "ecs-svc/0038612721299988918",
+    "stoppingAt": "2024-12-08T04:21:27.008Z",
+    "stoppedAt": "2024-12-08T04:23:26.046Z",
+    "stoppedReason": "Service proj_01JAV71TFVF70B3CC6S032RFHQ: ECS is performing maintenance on the underlying infrastructure hosting the task",
+    "stopCode": "ServiceSchedulerInitiated",
+    "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f",
+    "taskDefinitionArn": "arn:aws:ecs:eu-west-2:111122223333:task-definition/proj_01JAV71TFVF70B3CC6S032RFHQ:5",
+    "updatedAt": "2024-12-08T04:23:26.046Z",
+    "version": 11
+  }
+}

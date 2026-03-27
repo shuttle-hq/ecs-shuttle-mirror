@@ -1,0 +1,54 @@
+[package]
+name = "shuttle-proxy"
+version = "0.1.0"
+edition.workspace = true
+license = "?"
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+local = [
+  "shuttle-backends-internal/local",
+]
+requires-docker = [
+  "shuttle-backends-internal/requires-docker",
+]
+logging-in-tests = [
+  "shuttle-backends-internal/logging-in-tests",
+]
+integration-tests = [
+  "shuttle-backends-internal/integration-tests",
+]
+
+[dependencies]
+shuttle-backends-internal = { workspace = true }
+
+async-trait = { workspace = true }
+aws-config = { workspace = true }
+aws-sdk-servicediscovery = { workspace = true }
+clap = { workspace = true }
+fqdn = { workspace = true }
+http = { workspace = true }
+moka = { workspace = true, features = ["future"] }
+pingora = { workspace = true, features = ["proxy", "openssl"] }
+pingora-limits = { workspace = true }
+prometheus = { workspace = true }
+sqlx = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true, features = ["full"] }
+tracing = { workspace = true, features = ["default"] }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+anyhow = { workspace = true }
+aws-smithy-runtime = { workspace = true, features = ["test-util"] }
+aws-smithy-types = { workspace = true, features = ["test-util"] }
+pretty_assertions = { workspace = true }
+rstest = { workspace = true }
+serde_json = { workspace = true }
+test-log = { workspace = true }
+testcontainers = { workspace = true, features = ["postgres", "watchdog", "http_wait", "localstack"] }
+tokio-test = { workspace = true }

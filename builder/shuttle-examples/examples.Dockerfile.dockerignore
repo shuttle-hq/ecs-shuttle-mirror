@@ -1,0 +1,2 @@
+# .dockerignore file for each example project
+target/

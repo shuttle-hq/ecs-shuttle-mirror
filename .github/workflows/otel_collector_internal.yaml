@@ -1,0 +1,148 @@
+name: Internal OTEL collector
+
+env:
+  AWS_REGION: 'eu-west-2'
+  ECR_REPOSITORY: 'otel-collector'
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy-production:
+        description: Deploy `production` environment
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - 'main'
+    tags:
+      - 'v*'
+    paths:
+      - 'otel-collector/**'
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+    paths:
+      - 'otel-collector/**'
+
+# ADHD mitigation: cancel the running/pending workflows if a new change
+# has been pushed to the same PR or feature branch.
+# Workflows for the main branch and for the tags will always be queued.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ ! (startsWith(github.ref, 'refs/tags/') || (github.ref_name == github.event.repository.default_branch)) }}
+
+jobs:
+  metadata:
+    name: Resolve workflow metadata
+    uses: ./.github/workflows/.metadata.yaml
+    with:
+      deploy-production-on-main: true
+      deploy-production-on-dispatch: ${{ inputs.deploy-production }}
+    secrets: inherit
+
+  build:
+    name: Build and push container images
+    runs-on: ubuntu-latest
+    needs:
+      - metadata
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ALLOWED_ACCOUNT_IDS }}
+
+      - name: Log in to Docker Hub (read-only)
+        id: login_docker
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Login to Amazon ECR
+        id: login_ecr
+        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+        with:
+          platforms: 'amd64,arm64'
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+        with:
+          platforms: 'linux/amd64,linux/arm64'
+
+      - name: Extract metadata (tags, labels) for the container image
+        id: meta
+        uses: ./.github/actions/docker-metadata-action
+        with:
+          enable-production-tag: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+          image-title: 'otel-collector'
+          image-description: 'OTEL Collector for internal services'
+          images: |
+            ${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+
+      - name: Build and test Docker image
+        id: docker_test
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: otel-collector
+          target: test
+          push: false
+          platforms: 'linux/amd64,linux/arm64'
+          build-args: |
+            OTEL_COLLECTOR_VERSION=${{ steps.meta.outputs.version }}
+          cache-from: |
+            type=registry,ref=${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache-${{ env.ECR_REPOSITORY }}
+          cache-to: |
+            type=registry,ref=${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache-${{ env.ECR_REPOSITORY }},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+
+      - name: Push Docker image
+        id: docker_push
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: otel-collector
+          target: release
+          push: true
+          platforms: 'linux/amd64,linux/arm64'
+          build-args: |
+            OTEL_COLLECTOR_VERSION=${{ steps.meta.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: |
+            type=registry,ref=${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache-${{ env.ECR_REPOSITORY }}
+
+    outputs:
+      image-ref: "${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.meta.outputs.version }}@${{ steps.docker_push.outputs.digest }}"
+
+  deploy-production:
+    name: Deploy to Production
+    needs:
+      - metadata
+      - build
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/.deploy.yaml
+    with:
+      enabled: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+      environment: production
+      aws-region: 'eu-west-2'
+      update-ssm: true
+      ssm-parameter-name: 'OTEL_COLLECTOR_IMAGE'
+      image-ref: ${{ needs.build.outputs.image-ref }}
+    secrets: inherit

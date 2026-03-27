@@ -1,0 +1,116 @@
+{
+  "version": "0",
+  "id": "9b3af896-d0de-fb6c-e0a4-b48f252d23cc",
+  "detail-type": "ECS Task State Change",
+  "source": "aws.ecs",
+  "account": "111122223333",
+  "time": "2024-12-08T04:21:08Z",
+  "region": "eu-west-2",
+  "replay-name": "dump-90b64d53-b713-4cea-819d-a1c454dd9dc7",
+  "resources": [
+    "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/13aef7e586f245c8950c5d778c7e2487"
+  ],
+  "detail": {
+    "attachments": [
+      {
+        "id": "c7980e0d-3008-4620-8a56-e5bf4789e6a6",
+        "type": "eni",
+        "status": "ATTACHED",
+        "details": [
+          {
+            "name": "subnetId",
+            "value": "subnet-029b4360de8ba09ae"
+          },
+          {
+            "name": "networkInterfaceId",
+            "value": "eni-0ef6037e8ac592e27"
+          },
+          {
+            "name": "macAddress",
+            "value": "02:b4:6b:bf:f3:e9"
+          },
+          {
+            "name": "privateDnsName",
+            "value": "ip-10-15-178-63.eu-west-2.compute.internal"
+          },
+          {
+            "name": "privateIPv4Address",
+            "value": "10.15.178.63"
+          }
+        ]
+      },
+      {
+        "id": "fd2a331b-9130-4952-b5f2-d5d7f3858d3f",
+        "type": "sdi",
+        "status": "PRECREATED",
+        "details": []
+      }
+    ],
+    "attributes": [
+      {
+        "name": "ecs.cpu-architecture",
+        "value": "x86_64"
+      }
+    ],
+    "availabilityZone": "eu-west-2c",
+    "capacityProviderName": "FARGATE",
+    "clusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/production-user-cluster-fargate-1",
+    "containers": [
+      {
+        "containerArn": "arn:aws:ecs:eu-west-2:111122223333:container/production-user-cluster-fargate-1/13aef7e586f245c8950c5d778c7e2487/36b61734-33ac-41e0-babe-014abf3f7911",
+        "lastStatus": "PENDING",
+        "name": "sidecar",
+        "image": "730335342295.dkr.ecr.eu-west-2.amazonaws.com/sidecar@sha256:6f51e2f1d00fb03b36ca9b24a233dbc2a8792d8b2f813482a0d46be13b37b87a",
+        "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/13aef7e586f245c8950c5d778c7e2487",
+        "networkInterfaces": [
+          {
+            "attachmentId": "c7980e0d-3008-4620-8a56-e5bf4789e6a6",
+            "privateIpv4Address": "10.15.178.63"
+          }
+        ],
+        "cpu": "0"
+      },
+      {
+        "containerArn": "arn:aws:ecs:eu-west-2:111122223333:container/production-user-cluster-fargate-1/13aef7e586f245c8950c5d778c7e2487/e1c4823e-812a-4ce6-bdec-bf2f3437f9ee",
+        "lastStatus": "PENDING",
+        "name": "runtime",
+        "image": "111122223333.dkr.ecr.eu-west-2.amazonaws.com/proj_01jav71tfvf70b3cc6s032rfhq:bld_01JCG8ZWZBZETAWVPS2KCCQZTV",
+        "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/13aef7e586f245c8950c5d778c7e2487",
+        "networkInterfaces": [
+          {
+            "attachmentId": "c7980e0d-3008-4620-8a56-e5bf4789e6a6",
+            "privateIpv4Address": "10.15.178.63"
+          }
+        ],
+        "cpu": "0"
+      }
+    ],
+    "cpu": "256",
+    "createdAt": "2024-12-08T04:20:58.231Z",
+    "desiredStatus": "RUNNING",
+    "enableExecuteCommand": false,
+    "ephemeralStorage": {
+      "sizeInGiB": 20
+    },
+    "group": "service:proj_01JAV71TFVF70B3CC6S032RFHQ",
+    "launchType": "FARGATE",
+    "lastStatus": "PENDING",
+    "memory": "512",
+    "overrides": {
+      "containerOverrides": [
+        {
+          "name": "sidecar"
+        },
+        {
+          "name": "runtime"
+        }
+      ]
+    },
+    "platformVersion": "1.4.0",
+    "startedBy": "ecs-svc/0038612721299988918",
+    "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/13aef7e586f245c8950c5d778c7e2487",
+    "taskDefinitionArn": "arn:aws:ecs:eu-west-2:111122223333:task-definition/proj_01JAV71TFVF70B3CC6S032RFHQ:5",
+    "updatedAt": "2024-12-08T04:21:08.877Z",
+    "version": 2
+  }
+}

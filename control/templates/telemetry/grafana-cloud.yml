@@ -1,0 +1,34 @@
+---
+exporters:
+  prometheusremotewrite/grafana-cloud:
+    endpoint: {{ endpoint }}
+    add_metric_suffixes: false
+    headers:
+      Authorization: Basic {{ key }}
+    resource_to_telemetry_conversion:
+      enabled: true
+
+service:
+  pipelines:
+    logs/grafana-cloud:
+      receivers:
+        - otlp/user-telemetry
+      exporters:
+        - nop
+
+    traces/grafana-cloud:
+      receivers:
+        - otlp/user-telemetry
+      exporters:
+        - nop
+
+    metrics/grafana-cloud:
+      receivers:
+    {%- if upgraded %}
+        - forward/user-metrics
+    {%- endif %}
+        - forward/ecs-user-container-metrics
+      processors:
+        - batch/user-metrics
+      exporters:
+        - prometheusremotewrite/grafana-cloud

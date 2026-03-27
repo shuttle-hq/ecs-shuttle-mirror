@@ -1,0 +1,63 @@
+{
+  "name": "shuttle-dev",
+  // "image": "ghcr.io/shuttle-hq/dev:latest",
+  "image": "mcr.microsoft.com/vscode/devcontainers/rust",
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {},
+    "ghcr.io/devcontainers/features/git-lfs:1": {
+      "installDirectlyFromGitHubRelease": true,
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "installOhMyZsh": false,
+      "upgradePackages": true,
+      "nonFreePackages": false,
+      "installOhMyZshConfig": false,
+      "configureZshAsDefaultShell": true,
+    },
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": true,
+      "version": "latest",
+      "installDockerBuildx": true,
+      "mobyBuildxVersion": "latest",
+      "dockerDashComposeVersion": "latest",
+    },
+    "ghcr.io/robbert229/devcontainer-features/postgresql-client:1": {
+      "version": 15
+    },
+  },
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/git",
+    "ghcr.io/devcontainers/features/git-lfs",
+    "ghcr.io/devcontainers/features/github-cli",
+    "ghcr.io/devcontainers/features/common-utils",
+    "ghcr.io/devcontainers/features/docker-outside-of-docker",
+    "ghcr.io/robbert229/devcontainer-features/postgresql-client",
+  ],
+  "init": true,
+  // "runArgs": [
+  //   // Limit container memory usage.
+  //   "--memory=18g",
+  //   "--memory-swap=18g",
+  // ],
+  "overrideCommand": true,
+  // "remoteUser": "code",
+  "mounts": [
+    {
+      "type": "bind",
+      "target": "/home/code/.docker",
+      "source": "${localEnv:HOME}/.docker",
+    },
+    {
+      "type": "bind",
+      "source": "/var/run/docker.sock",
+      "target": "/var/run/docker-host.sock",
+    },
+    {
+      "type": "volume",
+      "target": "/commandhistory",
+      "source": "devcontainer-bashhistory"
+    }
+  ]
+}

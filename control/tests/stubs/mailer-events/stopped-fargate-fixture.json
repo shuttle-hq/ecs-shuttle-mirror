@@ -1,0 +1,11 @@
+{
+  "auth0_id": "github|111111",
+  "parameters": {
+    "account_name": "Farrage",
+    "project_name": "Brexit",
+    "project_id": "proj_01JEP8ZFY0B3QAC5NCDEVX67E1",
+    "user_id": "nigel",
+    "stop_time": "2016-06-23 00:00:00Z",
+    "type": "SpotInterruption"
+  }
+}

@@ -1,0 +1,73 @@
+name: Resolve workflow metadata
+
+# This is a reusable workflow that determines whether the specific Shuttle environments
+# need to be deployed as part of the enclosing workflow.
+# "Deployment" here is meant in a broad sense: it can mean tagging the container images
+# for the specific environment, recording the image reference in SSM parameter store,
+# or redeploying the ECS service.
+# The enclosing workflow is responsible for implementing the deployment steps.
+
+on:
+  workflow_call:
+    inputs:
+      deploy-production-on-main:
+        description: Automatically deploy `production` environment on push to main branch or on tag
+        required: false
+        type: boolean
+        default: true
+      deploy-production-on-dispatch:
+        description: Automatically deploy `production` environment on workflow dispatch
+        required: false
+        type: string # `true`, `false`, or empty string
+        default: '' # Fall back to deploy-on-main
+    outputs:
+      production-deployment-enabled:
+        description: Deployment is enabled for the `production` environment
+        value: ${{ jobs.metadata.outputs.production-deployment-enabled }}
+
+jobs:
+  metadata:
+    name: Resolve workflow metadata
+    runs-on: ubuntu-latest
+    steps:
+      - name: Extract metadata from the workflow
+        id: meta
+        shell: bash
+        env:
+          # Pre-calculate some expressions and store them in local env variables
+          MAIN_OR_TAG: ${{ startsWith(github.ref, 'refs/tags/') || (github.ref_name == github.event.repository.default_branch) }}
+        run: |
+          # Do not deploy by default
+          PRODUCTION_DEPLOYMENT_ENABLED=false
+
+          # Check for overriding conditions:
+          # 1. When the enclosing workflow was manually triggered, then deploy the `env`...
+          # 1.1. if the `deploy-<env>-on-dispatch` flag is set to `true`,
+          # 1.2. or if the workflow runs on the main branch or from a tag,
+          #      and the `deploy-<env>-on-main` is set to `true`.
+          # 2. When the enclosing workflow was triggered by a pull request, then deploy the `env`...
+          # 2.1. unless the environment is `production`,
+          # 2.2. or if the pull request contains a label that matches the environment name.
+          # 3. When the workflow runs on the main branch or from a tag, then deploy the `env`...
+          # 3.1 if the `deploy-<env>-on-main` is set to `true`.
+          # 4. Otherwise, do not deploy any environments.
+          if [[ "${{ github.event_name }}" == 'workflow_dispatch' ]]; then
+            if [[ -n "${{ inputs.deploy-production-on-dispatch }}" ]]; then
+              PRODUCTION_DEPLOYMENT_ENABLED=${{ inputs.deploy-production-on-dispatch == 'true' }}
+            elif [[ "${MAIN_OR_TAG}" == 'true' ]]; then
+              PRODUCTION_DEPLOYMENT_ENABLED=${{ inputs.deploy-production-on-main }}
+            fi
+          elif [[ "${{ github.event_name }}" == 'pull_request' ]]; then
+            PRODUCTION_DEPLOYMENT_ENABLED=false
+          elif [[ "${MAIN_OR_TAG}" == 'true' ]]; then
+            PRODUCTION_DEPLOYMENT_ENABLED=${{ inputs.deploy-production-on-main }}
+          fi
+
+          echo "::group::Outputs"
+          cat <<-EOT | tee --append "${GITHUB_OUTPUT}"
+          production-deployment-enabled=${PRODUCTION_DEPLOYMENT_ENABLED}
+          EOT
+          echo "::endgroup::"
+
+    outputs:
+      production-deployment-enabled: ${{ steps.meta.outputs.production-deployment-enabled }}

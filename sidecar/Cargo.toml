@@ -1,0 +1,23 @@
+[package]
+name = "shuttle-sidecar"
+version = "0.1.0"
+edition = "2021"
+license = "?"
+publish = false
+
+[features]
+local = []
+requires-docker = []
+logging-in-tests = []
+integration-tests = []
+
+[dependencies]
+clap = { version = "4.5.45", features = ["env", "derive"] }
+env_logger = "0.11.8"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["full"] }
+hyper-util = { version = "0.1.16", features = ["full"] }
+hyper-tls = "0.6"
+log = "0.4.27"
+tokio = { version = "1", features = ["full"] }

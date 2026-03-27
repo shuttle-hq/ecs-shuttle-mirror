@@ -1,0 +1,155 @@
+name: Shuttle control plane
+
+env:
+  AWS_REGION: 'eu-west-2'
+  ECR_REPOSITORY: 'control'
+  RUST_VERSION: '1.89.0'
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy-production:
+        description: Deploy `production` environment
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - 'main'
+    tags:
+      - 'v*'
+    paths:
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'Dockerfile'
+      - 'backends-internal/**'
+      - 'control/**'
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+    paths:
+      - 'Cargo.lock'
+      - 'Cargo.toml'
+      - 'Dockerfile'
+      - 'backends-internal/**'
+      - 'control/**'
+
+# ADHD mitigation: cancel the running/pending workflows if a new change
+# has been pushed to the same PR or feature branch.
+# Workflows for the main branch and for the tags will always be queued.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ ! (startsWith(github.ref, 'refs/tags/') || (github.ref_name == github.event.repository.default_branch)) }}
+
+jobs:
+  metadata:
+    name: Resolve workflow metadata
+    uses: ./.github/workflows/.metadata.yaml
+    with:
+      deploy-production-on-main: true
+      deploy-production-on-dispatch: ${{ inputs.deploy-production }}
+    secrets: inherit
+
+  build:
+    name: Build and push container images
+    runs-on: ubuntu-latest-medium-amd64
+    needs:
+      - metadata
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ALLOWED_ACCOUNT_IDS }}
+
+      - name: Log in to Docker Hub (read-only)
+        id: login_docker
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Login to Amazon ECR
+        id: login_ecr
+        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - name: Compute unique Docker cache identifier
+        id: cache_ref
+        run: |
+          TAG_MAIN="${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache"
+          TAG_CURRENT="${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache-$(sha256sum -b Cargo.lock | head -c 8)"
+          echo "cache_input_1=${TAG_MAIN}" >> "${GITHUB_OUTPUT}"
+          echo "cache_input_2=${TAG_CURRENT}" >> "${GITHUB_OUTPUT}"
+          if [[ "${{ github.ref_name == github.event.repository.default_branch }}" == "true" ]]; then
+            echo "cache_output=${TAG_MAIN}" >> "${GITHUB_OUTPUT}"
+          else
+            echo "cache_output=${TAG_CURRENT}" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Extract metadata (tags, labels) for the container image
+        id: meta
+        uses: ./.github/actions/docker-metadata-action
+        with:
+          enable-production-tag: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+          image-title: 'control'
+          image-description: 'Shuttle control plane'
+          images: |
+            ${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+
+      - name: Build and push Docker image
+        id: build
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: .
+          target: shuttle-control
+          push: true
+          build-args: |
+            RUST_VERSION=${{ env.RUST_VERSION }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          cache-from: |
+            type=registry,ref=${{ steps.cache_ref.outputs.cache_input_1 }}-${{ env.ECR_REPOSITORY }}
+            type=registry,ref=${{ steps.cache_ref.outputs.cache_input_2 }}-${{ env.ECR_REPOSITORY }}
+          cache-to: |
+            type=registry,ref=${{ steps.cache_ref.outputs.cache_output }}-${{ env.ECR_REPOSITORY }},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+
+    outputs:
+      image-ref: "${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.meta.outputs.version }}@${{ steps.build.outputs.digest }}"
+
+  deploy-production:
+    name: Deploy to Production
+    needs:
+      - metadata
+      - build
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/.deploy.yaml
+    with:
+      enabled: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+      environment: production
+      aws-region: 'eu-west-2'
+      update-ssm: true
+      ssm-parameter-name: 'CONTROL_IMAGE'
+      image-ref: ${{ needs.build.outputs.image-ref }}
+      deploy-ecs-service: true
+      ecs-cluster: 'shuttle-production-internal'
+      ecs-service: 'control'
+      ecs-task-definition-family: 'control'
+      container-name: 'control'
+    secrets: inherit

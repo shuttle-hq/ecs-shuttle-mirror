@@ -1,0 +1,227 @@
+name: Auth Sidecar
+
+env:
+  AWS_REGION: 'eu-west-2'
+  ECR_REPOSITORY: 'auth-sidecar'
+  RUST_VERSION: '1.89.0'
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy-production:
+        description: Deploy `production` environment
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - 'main'
+    tags:
+      - 'v*'
+    paths:
+      - 'sidecar/**'
+  pull_request:
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - labeled
+    paths:
+      - 'sidecar/**'
+
+# ADHD mitigation: cancel the running/pending workflows if a new change
+# has been pushed to the same PR or feature branch.
+# Workflows for the main branch and for the tags will always be queued.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ ! (startsWith(github.ref, 'refs/tags/') || (github.ref_name == github.event.repository.default_branch)) }}
+
+jobs:
+  metadata:
+    name: Resolve workflow metadata
+    uses: ./.github/workflows/.metadata.yaml
+    with:
+      deploy-production-on-main: true
+      deploy-production-on-dispatch: ${{ inputs.deploy-production }}
+    secrets: inherit
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        architecture:
+          - amd64
+          - arm64
+
+    name: Build and push container images for ${{ matrix.architecture }}
+    runs-on: ubuntu-latest-medium-${{ matrix.architecture }}
+    needs:
+      - metadata
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ALLOWED_ACCOUNT_IDS }}
+
+      - name: Log in to Docker Hub (read-only)
+        id: login_docker
+        uses: docker/login-action@5e57cd118135c172c3672efd75eb46360885c0ef # v3.6.0
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Login to Amazon ECR
+        id: login_ecr
+        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+        with:
+          platforms: 'linux/${{ matrix.architecture }}'
+
+      - name: Extract metadata (tags, labels) for the container image
+        id: meta
+        uses: ./.github/actions/docker-metadata-action
+        with:
+          enable-production-tag: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+          image-title: 'auth-sidecar'
+          image-description: 'Auth Sidecar'
+          images: |
+            ${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+
+      # Build on the target platform for the target platform, and push only the layers without the tags
+      - name: Build and push Docker image
+        id: build
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: sidecar
+          platforms: 'linux/${{ matrix.architecture }}'
+          build-args: |
+            RUST_VERSION=${{ env.RUST_VERSION }}
+          # Because we push by digest, `tags` must be set to the list of untagged images,
+          # same as the `images` input to the metadata step.
+          # Passing a list of tags will result in an error "can't push tagged ref ... by digest".
+          tags: ${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          outputs: |
+            type=registry,push-by-digest=true,name-canonical=true
+          cache-from: |
+            type=registry,ref=${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache-${{ env.ECR_REPOSITORY }}-${{ matrix.architecture }}
+          cache-to: |
+            type=registry,ref=${{ steps.login_ecr.outputs.registry }}/buildcache:buildcache-${{ env.ECR_REPOSITORY }}-${{ matrix.architecture }},mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+
+      # This is ugly, but GitHub Actions has very limited way of passing data between jobs in the workflow.
+      # The recipe was taken from Docker cookbook:
+      # https://docs.docker.com/build/ci/github-actions/multi-platform/
+      - name: Export digest
+        run: |
+          mkdir -p ${{ runner.temp }}/digests
+          digest="${{ steps.build.outputs.digest }}"
+          touch "${{ runner.temp }}/digests/${digest#sha256:}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: digests-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Merge the images for multiple platforms into a single manifest
+    runs-on: ubuntu-latest
+    needs:
+      - metadata
+      - build
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+
+      - name: Download digests
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ALLOWED_ACCOUNT_IDS }}
+
+      - name: Login to Amazon ECR
+        id: login_ecr
+        uses: aws-actions/amazon-ecr-login@062b18b96a7aff071d4dc91bc00c4c1a7945b076 # v2.0.1
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - name: Extract metadata (tags, labels) for the container image
+        id: meta
+        uses: ./.github/actions/docker-metadata-action
+        with:
+          enable-production-tag: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+          image-title: 'auth-sidecar'
+          image-description: 'Auth Sidecar'
+          images: |
+            ${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+          set-output-env: 'true'
+
+      - name: Create manifest list and push
+        id: manifest-create
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("--tag " + .) | join(" ")' <<< "${DOCKER_METADATA_OUTPUT_JSON}") \
+            $(printf '${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}@sha256:%s ' *)
+
+      - name: Inspect image
+        id: manifest-inspect
+        run: |
+          IMAGE_REF="${{ steps.login_ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.meta.outputs.version }}"
+          docker buildx imagetools inspect "${IMAGE_REF}"
+          DIGEST="$(docker buildx imagetools inspect "${IMAGE_REF}" --format '{{ print .Manifest.Digest }}')"
+          if [[ $? -eq 0 ]]; then
+            # Was able to resolve the digest
+            echo "image-ref=${IMAGE_REF}@${DIGEST}" >> "${GITHUB_OUTPUT}"
+          else
+            # Use the tag
+            echo "image-ref=${IMAGE_REF}" >> "${GITHUB_OUTPUT}"
+          fi
+
+    outputs:
+      image-ref: "${{ steps.manifest-inspect.outputs.image-ref }}"
+
+  deploy-production:
+    name: Deploy to Production
+    needs:
+      - metadata
+      - merge
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/.deploy.yaml
+    with:
+      enabled: ${{ needs.metadata.outputs.production-deployment-enabled == 'true' }}
+      environment: production
+      aws-region: 'eu-west-2'
+      update-ssm: true
+      ssm-parameter-name: 'AUTH_SIDECAR_IMAGE'
+      image-ref: ${{ needs.merge.outputs.image-ref }}
+    secrets: inherit

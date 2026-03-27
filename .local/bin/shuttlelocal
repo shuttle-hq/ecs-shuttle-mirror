@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+
+VERSION=0.0.1
+
+function usage() {
+    read -r -d '' USAGE <<'EOF'
+    Shuttle CLI (local)
+
+    Usage:
+      shuttlelocal [--as=<user>] [args]
+      shuttlelocal [-p | --pro] [args]
+      shuttlelocal [-f | --free] [args]
+      shuttlelocal [-a | --admin] [args]
+      shuttlelocal [-g | --growth] [args]
+      shuttlelocal -h | --help
+      shuttlelocal --version
+
+    Options:
+      -h --help     Show this screen.
+      --version     Show version.
+      --as=<user>   The user to act as [default: admin].
+      -a --admin    Perform CLI actions as an admin user
+      -p --pro      Perform CLI actions as a pro user
+      -f --free     Perform CLI actions as a free user
+      -g --growth   Perform CLI actions as a growth user
+EOF
+    echo -e "${USAGE}"
+    exit 0
+}
+
+shopt -s extglob
+unset SHUTTLE_API_KEY
+
+PRO='SHU77L3PRO000000'
+FREE='SHU77L3FREE00000'
+ADMIN='SHU77L3ADMIN0000'
+GROWTH='SHU77L3GROWTH000'
+
+declare -a args=("${@}")
+declare -i arg_count=${#args[@]}
+
+for (( idx=0; idx < arg_count; idx++ )); do
+  arg="${args[$idx]}"
+
+  case "${arg}" in
+    --as ) user="${args[idx+1]}"; \
+      unset -v "args[$idx]"; \
+      case "${user}" in
+        pro | free | admin | growth ) args[idx+1]="--${user}";;
+        * ) echo "unknown --as user: ${user}" && exit 2;;
+      esac
+      continue;;
+    -p | --pro | --as=pro) unset -v "args[$idx]"; SHUTTLE_API_KEY="${PRO}";;
+    -f | --free | --as=free) unset -v "args[$idx]"; SHUTTLE_API_KEY="${FREE}";;
+    -a | --admin | --as=admin) unset -v "args[$idx]"; SHUTTLE_API_KEY="${ADMIN}";;
+    -g | --growth | --as=growth) unset -v "args[$idx]"; SHUTTLE_API_KEY="${GROWTH}";;
+    -h | --help ) usage;;
+    -v | --version ) echo -e "\nshuttlelocal version: ${VERSION}" && exit 0;;
+    -- ) args=( "${args[@]:idx+1}" ); break;;
+  esac
+
+done
+
+if [[ -z "${SHUTTLE_API_KEY}" ]]; then
+  echo -e "\n\n\e[93mWARNING:\e[0m \e[33mno user specified, defaulting to admin\e[0m\n\n" 1>&2
+  SHUTTLE_API_KEY="${ADMIN}"
+fi
+
+SHUTTLE_API_KEY="${SHUTTLE_API_KEY}" \
+SHUTTLE_API="${SHUTTLE_API:-http://localhost:8001}" \
+${SHUTTLE_BINARY:-shuttle} "${args[@]}"

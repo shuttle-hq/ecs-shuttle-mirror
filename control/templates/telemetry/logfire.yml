@@ -1,0 +1,43 @@
+---
+exporters:
+  otlphttp/logfire:
+    endpoint: https://{{ endpoint }}
+    headers:
+      Authorization: Bearer {{ write_token }}
+
+service:
+  pipelines:
+    logs/logfire:
+      receivers:
+        - otlp/user-telemetry
+      processors:
+        - batch/user-logs
+      exporters:
+    {%- if upgraded %}
+        - otlphttp/logfire
+    {%- else %}
+        - nop
+    {%- endif %}
+
+    traces/logfire:
+      receivers:
+        - otlp/user-telemetry
+      processors:
+        - batch/user-traces
+      exporters:
+    {%- if upgraded %}
+        - otlphttp/logfire
+    {%- else %}
+        - nop
+    {%- endif %}
+
+    metrics/logfire:
+      receivers:
+    {%- if upgraded %}
+        - forward/user-metrics
+    {%- endif %}
+        - forward/ecs-user-container-metrics
+      processors:
+        - batch/user-metrics
+      exporters:
+        - otlphttp/logfire

@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+
+#####################################################
+# This script builds and pushes docker images of all
+# shuttle examples defined in the list below.
+#
+# Requirements:
+#   aws
+#   docker + docker-buildx
+#
+# Run with .local/bin/build-local-images
+
+set -euo pipefail
+
+SCRIPT_DIR="$(dirname "$(readlink -f "${0}")")"
+CHEF_DIR="$(readlink -f "${SCRIPT_DIR}/../../builder/cargo-chef")"
+RUNTIME_DIR="$(readlink -f "${SCRIPT_DIR}/../../builder/runtime-base")"
+EXAMPLES_DIR="$(readlink -f "${EXAMPLES_DIR:-${SCRIPT_DIR}/../../../shuttle-examples}")"
+OTEL_COLLECTOR_SIDECAR_DIR="$(readlink -f "${SCRIPT_DIR}/../../otel-collector-sidecar")"
+EXAMPLE_DOCKERFILE="$(readlink -f "${SCRIPT_DIR}/../../builder/shuttle-examples/examples.Dockerfile")"
+
+PATH="${PATH}:${SCRIPT_DIR}:$(pwd)"
+
+function repo_uri_for() {
+  awslocal ecr describe-repositories --output text --query 'repositories[].repositoryUri | [0]' --repository-names "${1}" 2> /dev/null \
+    || awslocal ecr create-repository --output text --query 'repository.repositoryUri' --repository-name "${1}"
+}
+
+function build_and_push_image_for() {
+  local REPO_URI
+
+  REPO_URI="$(repo_uri_for "${1}")"
+
+  echo -e "\n--------------------------------"
+  echo "Building: ${1}"
+  echo "--------------------------------"
+
+  docker buildx build \
+      --push \
+      --tag="${REPO_URI}:local" \
+      --tag="${REPO_URI}:latest" \
+      --file="${3:-${2}/Dockerfile}" \
+      "${2}"
+
+  echo -e "\n"
+}
+
+echo -e "\n--------------------------------"
+echo "Building base images"
+echo "--------------------------------"
+
+build_and_push_image_for 'cargo-chef' "${CHEF_DIR}"
+build_and_push_image_for 'runtime-base' "${RUNTIME_DIR}"
+build_and_push_image_for 'otel-collector-sidecar' "${OTEL_COLLECTOR_SIDECAR_DIR}"
+
+CHEF_URI="$(repo_uri_for 'cargo-chef')"
+RUNTIME_URI="$(repo_uri_for 'runtime-base')"
+
+if [[ -d "${EXAMPLES_DIR}" ]] && [[ -f "${EXAMPLE_DOCKERFILE}" ]]; then
+  echo -e "\n--------------------------------"
+  echo "Building example project images"
+  echo "--------------------------------"
+
+  while read -r LINE; do
+      if [[ -z "${LINE}" ]]; then
+        continue
+      fi
+
+      DIRECTORY=$(echo "${LINE}" | cut -d, -f1)
+      REPO=$(echo "${LINE}" | cut -d, -f2)
+
+      if [[ -d "${EXAMPLES_DIR}/${DIRECTORY}" ]]; then
+        echo -e "\n--------------------------------"
+        echo "Building: ${REPO}"
+        echo "--------------------------------"
+
+        REPO_URI="$(repo_uri_for "${REPO}")"
+
+        docker buildx build \
+            --push \
+            --tag "${REPO_URI}:local" \
+            --tag "${REPO_URI}:latest" \
+            --file="${EXAMPLE_DOCKERFILE}" \
+            --build-arg="CHEF_BASE=${CHEF_URI}:local" \
+            --build-arg="RUNTIME_BASE=${RUNTIME_URI}:local" \
+            "${EXAMPLES_DIR}/${DIRECTORY}"
+      fi
+  # todo: could use templates.toml to have this list stored in examples repo
+  done <<< "
+  axum/hello-world,axum-hello-world
+  rocket/hello-world,rocket-hello-world
+  "
+fi

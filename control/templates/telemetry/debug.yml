@@ -1,0 +1,28 @@
+# yamllint disable rule:braces
+---
+exporters:
+  otlp/debug:
+    endpoint: {{ host }}  # e.x. 3.tcp.ngrok.io:27355
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    logs/debug:
+      receivers:
+        - otlp/user-telemetry
+      exporters:
+        - otlp/debug
+
+    traces/debug:
+      receivers:
+        - otlp/user-telemetry
+      exporters:
+        - otlp/debug
+
+    metrics/debug:
+      receivers:
+        - forward/user-metrics
+        - forward/ecs-user-container-metrics
+      exporters:
+        - otlp/debug

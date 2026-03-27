@@ -1,0 +1,247 @@
+# 1. cargo install cargo-make
+# 2. cargo make <task_name>
+# cargo make docs: https://sagiegurari.github.io/cargo-make/
+# duckscript docs: https://github.com/sagiegurari/duckscript/blob/master/docs/sdk.md
+
+[config]
+default_to_workspace = false
+
+[env]
+RUST_BACKTRACE = 0
+CARGO_MAKE_EXTEND_WORKSPACE_MAKEFILE = true
+
+[tasks.fmt]
+command = "cargo"
+args = ["fmt", "--all", "--check"]
+
+[tasks.clippy]
+command = "cargo"
+args = [
+    "clippy",
+    "--tests",
+    "--all-targets",
+    "--all-features",
+    "--no-deps",
+    "--",
+    "-D",
+    "warnings",
+]
+
+[tasks.list-tests]
+# list alls test names/paths
+install_crate = { crate_name = "cargo-nextest", binary = "cargo", test_arg = ["nextest", "-V"], min_version = "0.9.99" }
+command = "cargo"
+args = [
+    "nextest",
+    "list",
+    "--workspace",
+    "--all-targets",
+    "--all-features",
+]
+
+[tasks.test-doc]
+# run doc tests for a workspace crate
+command = "cargo"
+args = [
+    "test",
+    "-p",
+    "${@}",
+    "--all-features",
+    "--doc",
+    "--",
+    "--nocapture",
+]
+
+# Provide the name of the workspace member
+# Example: cargo make test-member shuttle-proto
+[tasks.test-member]
+# run unit tests for a workspace crate
+command = "cargo"
+args = [
+    "test",
+    "-p",
+    "${@}",
+    "--all-features",
+    "--lib",
+    "--",
+    "--nocapture",
+]
+
+[tasks.test-member-integration]
+# run integration tests for a workspace crate
+command = "cargo"
+args = [
+    "test",
+    "-p",
+    "${@}",
+    "--test",
+    "*",
+    "--",
+    "--skip",
+    "requires_docker",
+    "--nocapture",
+]
+
+[tasks.test-member-integration-docker]
+# run integration tests for a workspace crate that need access to docker
+command = "cargo"
+args = [
+    "test",
+    "-p",
+    "${@}",
+    "--features",
+    "requires-docker,integration-tests",
+    "--test",
+    "*",
+    "--",
+    "requires_docker",
+    "--nocapture",
+]
+
+[tasks.test-member-integration-localstack]
+# run integration tests for a workspace crate that need access to docker and localstackpro
+env = { AWS_ACCESS_KEY_ID = "localstack", AWS_SECRET_ACCESS_KEY = "localstack" }
+command = "cargo"
+args = [
+    "test",
+    "-p",
+    "${@}",
+    "--features",
+    "requires-docker,integration-tests,local",
+    "--test",
+    "*",
+    "--",
+    "requires_localstack",
+    "--nocapture",
+]
+
+[tasks.push-otel-collector-sidecar]
+script = '''
+docker buildx build \
+    --push \
+    --tag="000000000000.dkr.ecr.eu-west-2.localhost.localstack.cloud:4566/otel-collector-sidecar:local" \
+    --tag="000000000000.dkr.ecr.eu-west-2.localhost.localstack.cloud:4566/otel-collector-sidecar:latest" \
+    otel-collector-sidecar
+'''
+
+[tasks.e2e]
+script = '''
+./e2e/scripts/__entrypoint.sh
+'''
+
+[tasks.tarpaulin] # WIP: does not work yet
+env = { AWS_ACCESS_KEY_ID = "localstack", AWS_SECRET_ACCESS_KEY = "localstack" }
+command = "cargo"
+args = [
+    "tarpaulin",
+    "--timeout",
+    "300",
+    "-p",
+    "shuttle-control",
+    "--features",
+    "requires-docker,integration-tests,local",
+]
+
+[tasks.audit]
+install_crate = { crate_name = "cargo-audit", binary = "cargo", test_arg = ["audit", "-V"], min_version = "0.18.3" }
+command = "cargo"
+args = ["audit"]
+
+[tasks.check-lockfile]
+script = '''
+if ! git diff --exit-code Cargo.lock; then
+    echo "Please commit an up to date Cargo.lock"
+    exit 1
+fi
+'''
+
+[tasks.check-features]
+install_crate = { crate_name = "cargo-hack", binary = "cargo", test_arg = ["hack", "-V"], min_version = "0.6.36" }
+command = "cargo"
+args = [
+    "hack",
+    "-p",
+    "${@}",
+    "--feature-powerset",
+    "check",
+    "--all-targets",
+]
+
+[tasks.openapi]
+script = '''
+cargo test --package shuttle-control --lib -- api::tests::dump_openapi_doc
+'''
+
+[tasks.check-openapi]
+script = '''
+if ! git diff --exit-code openapi.json; then
+    echo "Please commit an up to date openapi.json: cargo make openapi"
+    exit 1
+fi
+'''
+
+[tasks.db]
+script = '''
+cargo test --package shuttle-control --test integration -F requires-docker,integration-tests -- state::schema::requires_docker::dump_db_schema
+'''
+
+[tasks.check-db]
+script = '''
+if ! git diff --exit-code db-schema.txt; then
+    echo "Please commit an up to date db-schema.txt: cargo make db"
+    exit 1
+fi
+'''
+
+### CI TASKS
+
+[tasks.ci-workspace]
+run_task = { name = [
+    "fmt",
+    "clippy",
+    "check-lockfile",
+] }
+
+[tasks.ci-standalone]
+# Provide paths to crates to test
+# Example: cargo make ci-standalone services/shuttle-axum
+script_runner = "@duckscript"
+script = '''
+alias run exec --fail-on-error
+
+for path in ${@}
+
+
+if not ${path}
+    echo No crate path provided
+    exit 1
+end
+manifest = set "${path}/Cargo.toml"
+if not is_path_exists ${manifest}
+    echo manifest not found: ${manifest}
+    exit 1
+end
+
+feature_flags = array "--all-features"
+
+echo
+println -s bold "### Manifest:"
+println -s bold "    ${manifest}"
+echo
+
+run cargo fmt --all --check --manifest-path ${manifest}
+
+for f in ${feature_flags}
+    echo
+    println -s bold "### Feature flags:"
+    println -s bold "    ${f}"
+    echo
+    # In the default case, --all-features overrides --no-default-features.
+    # --no-default-features is used for enabling special sets of feature flags.
+    run cargo clippy --tests --all-targets --no-default-features ${f} --manifest-path ${manifest} --no-deps -- --D warnings
+    run cargo test --no-default-features ${f} --manifest-path ${manifest} -- --nocapture
+end
+
+
+end
+'''

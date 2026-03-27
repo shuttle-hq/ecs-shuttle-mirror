@@ -1,0 +1,102 @@
+---
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+      grpc:
+        endpoint: 127.0.0.1:4317
+
+  # ref: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/receiver/prometheusreceiver/README.md
+  prometheus:
+    config:
+      # ref: https://github.com/prometheus/prometheus/blob/v2.28.1/docs/configuration/configuration.md#scrape_config
+      scrape_configs:
+        - job_name: otel-collector
+          scrape_interval: 10s
+          static_configs:
+            - targets:
+                - 127.0.0.1:8888
+
+        - job_name: shuttle-component-metrics
+          metrics_path: "/metrics"
+          scrape_timeout: 5s
+          scrape_interval: 10s
+          static_configs:
+            - targets:
+                - 127.0.0.1:9090
+
+processors:
+  batch/datadog:
+    # Make small enough to be processed by datadog
+    # https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/exporter/datadogexporter#why-am-i-getting-errors-413---request-entity-too-large-how-do-i-fix-it
+    timeout: 10s
+    send_batch_size: 10
+    send_batch_max_size: 100
+
+  resource/datadog:
+    # Apply to all resource types (logs, traces, metrics),
+    # so that they are labelled with the correct environment for Datadog.
+    attributes:
+      - key: deployment.environment.name
+        value: ${env:SHUTTLE_ENV}
+        action: upsert
+
+# Needed for DD trace metrics generation, see https://docs.datadoghq.com/opentelemetry/guide/migration/
+connectors:
+  datadog/connector:
+    traces:
+      # NOTE: This flag needs to be enabled for backwards compatibility. See Dockerfile for the explanation.
+      # See also: https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/1909
+      span_name_as_resource_name: true
+      # NOTE: In the recent releases of Datadog OTEL components, this is already enabled by default.
+      compute_stats_by_span_kind: true
+
+exporters:
+  datadog/exporter:
+    api:
+      site: ${env:DD_SITE:-datadoghq.eu}
+      key: ${env:DD_API_KEY}
+    traces:
+      trace_buffer: 25
+      # The values of the following two options should match the connector configuration (see above)
+      span_name_as_resource_name: true
+      compute_stats_by_span_kind: true
+      # peer_tags_aggregation: true
+    # Silence errors from the exporter failing to
+    # pull host metrics from OS-less containers
+    # ref: https://github.com/open-telemetry/opentelemetry-collector-contrib/issues/14186#issuecomment-1771896195
+    host_metadata:
+      enabled: false
+
+service:
+  pipelines:
+    traces/datadog:
+      receivers:
+        - otlp
+      processors:
+        - batch/datadog
+        - resource/datadog
+      exporters:
+        - datadog/exporter
+        - datadog/connector
+
+    logs/datadog:
+      receivers:
+        - otlp
+      processors:
+        - batch/datadog
+        - resource/datadog
+      exporters:
+        - datadog/exporter
+
+    metrics/datadog:
+      receivers:
+        - otlp
+        - prometheus
+        - datadog/connector
+      processors:
+        - batch/datadog
+        - resource/datadog
+      exporters:
+        - datadog/exporter

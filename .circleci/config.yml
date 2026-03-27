@@ -1,0 +1,320 @@
+# A subset of the jobs from the main repo, adjusted to the needs of this repo.
+
+version: 2.1
+
+executors:
+  docker-rust:
+    docker:
+      - image: cimg/rust:1.89.0
+    resource_class: small
+  machine-ubuntu:
+    machine:
+      image: default
+      docker_layer_caching: true
+    resource_class: large
+
+commands:
+  restore-cargo-and-sccache:
+    parameters:
+      sccache-size:
+        description: Max size for the cache
+        type: string
+        # 500 MB is the recommended soft cap for a cache on circleci.
+        # Large integration tests override this default.
+        default: 500M
+    steps:
+      - run:
+          name: Install sccache
+          command: |
+            SCCACHE_VERSION='v0.8.1'
+            ls ~/.cargo/bin/sccache \
+              || curl -L https://github.com/mozilla/sccache/releases/download/$SCCACHE_VERSION/sccache-$SCCACHE_VERSION-x86_64-unknown-linux-musl.tar.gz \
+                | tar -xOz sccache-$SCCACHE_VERSION-x86_64-unknown-linux-musl/sccache \
+                > ~/.cargo/bin/sccache \
+              && chmod +x ~/.cargo/bin/sccache
+            echo 'export RUSTC_WRAPPER=~/.cargo/bin/sccache' >> $BASH_ENV
+            echo 'export SCCACHE_CACHE_SIZE=<< parameters.sccache-size >>' >> $BASH_ENV
+      - run:
+          name: Start sccache
+          command: ~/.cargo/bin/sccache --start-server
+      - restore_cache:
+          name: Restore sccache cache
+          keys: # Find latest cache for this job on same branch, else fall back to older cache.
+            - sccache-cache-{{ .Environment.CIRCLE_JOB }}-{{ .Branch }}-
+            - sccache-cache-{{ .Environment.CIRCLE_JOB }}-
+      - restore_cache:
+          name: Restore cargo registry cache
+          keys: # This is saved once per lockfile update. If new lockfile, get an older cache.
+            - cargo-{{ checksum "Cargo.lock" }}
+            - cargo-
+  save-sccache:
+    steps:
+      - run:
+          name: Sccache stats
+          command: sccache --show-stats
+      - run:
+          name: Prune old sccache items
+          # Delete files that have not been accessed in 5 days
+          command: |
+            du -sh ~/.cache/sccache
+            find ~/.cache/sccache -atime +5 | wc -l
+            find ~/.cache/sccache -atime +5 -delete
+            du -sh ~/.cache/sccache
+      - run:
+          name: Sccache stats
+          command: sccache --show-stats
+      - save_cache:
+          name: Save sccache cache
+          # We use {{ .Branch }}-{{ .Revision }} to upload a fresh cache for each commit on a branch.
+          # If a new commit is built, it will fall back on the most recent cache from the same branch.
+          key: sccache-cache-{{ .Environment.CIRCLE_JOB }}-{{ .Branch }}-{{ .Revision }}
+          paths:
+            - ~/.cache/sccache
+  # This is only performed by the workspace clippy job, since it does the largest cargo fetch.
+  # Other jobs might restore a slightly older copy of this cache.
+  save-cargo-cache:
+    steps:
+      # Discard crates.io patches so that it produces a re-usable cache key checksum.
+      - run:
+          name: Restore Cargo.lock
+          command: git restore Cargo.lock
+      - save_cache:
+          name: Save cargo cache
+          # This is saved once per lockfile update.
+          key: cargo-{{ checksum "Cargo.lock" }}
+          paths:
+            - ~/.cargo/registry/cache
+            - ~/.cargo/registry/index
+            - ~/.cargo/git/db
+  install-rust:
+    steps:
+      - run:
+          name: Install Rust (stable)
+          command: which cargo || curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.89.0
+  install-cargo-make:
+    steps:
+      - run:
+          name: Install cargo-make
+          environment:
+            VERSION: "0.37.15"
+          command: |
+            curl -OL https://github.com/sagiegurari/cargo-make/releases/download/$VERSION/cargo-make-v$VERSION-x86_64-unknown-linux-musl.zip && \
+              unzip cargo-make-v$VERSION-x86_64-unknown-linux-musl.zip && \
+              mv cargo-make-v$VERSION-x86_64-unknown-linux-musl/cargo-make ~/.cargo/bin && \
+              rm -rf cargo-make-v$VERSION-x86_64-unknown-linux-musl*
+  install-cargo-audit:
+    steps:
+      - run:
+          name: Install cargo-audit
+          environment:
+            VERSION: "v0.21.0"
+          command: |
+            curl -L https://github.com/rustsec/rustsec/releases/download/cargo-audit/$VERSION/cargo-audit-x86_64-unknown-linux-musl-$VERSION.tgz \
+              | tar -xOz cargo-audit-x86_64-unknown-linux-musl-$VERSION/cargo-audit \
+              > ~/.cargo/bin/cargo-audit \
+              && chmod +x ~/.cargo/bin/cargo-audit
+
+jobs:
+  workspace-fmt-clippy:
+    executor: docker-rust
+    resource_class: large
+    steps:
+      - install-cargo-make
+      - checkout
+      - restore-cargo-and-sccache
+      - run: cargo make ci-workspace
+      - save-sccache
+      - save-cargo-cache
+  cargo-audit:
+    executor: docker-rust
+    steps:
+      - checkout
+      - install-cargo-make
+      - install-cargo-audit
+      - run: cargo make audit
+  test-standalone:
+    parameters:
+      path:
+        description: Path to crate external from workspace
+        type: string
+    executor: docker-rust
+    steps:
+      - install-cargo-make
+      - checkout
+      - restore-cargo-and-sccache
+      - run: cargo make ci-standalone << parameters.path >>
+      - save-sccache
+  test-workspace-member:
+    parameters:
+      crate:
+        description: Crate in workspace to test
+        type: string
+      resource_class:
+        description: The resource type to use for the machine
+        type: string
+    executor: docker-rust
+    resource_class: << parameters.resource_class >>
+    steps:
+      - install-rust
+      - install-cargo-make
+      - checkout
+      - restore-cargo-and-sccache
+      - run: cargo make test-doc << parameters.crate >>
+      - run: cargo make test-member << parameters.crate >>
+      - run: cargo make check-openapi
+      - save-sccache
+  # test-workspace-member-with-integration:
+  #   parameters:
+  #     crate:
+  #       description: Crate in workspace to test
+  #       type: string
+  #     resource_class:
+  #       description: The resource type to use for the machine
+  #       type: string
+  #     sccache-size:
+  #       type: string
+  #       default: 500M
+  #   executor: docker-rust
+  #   resource_class: << parameters.resource_class >>
+  #   steps:
+  #     - install-rust
+  #     - install-cargo-make
+  #     - checkout
+  #     - restore-cargo-and-sccache:
+  #         sccache-size: << parameters.sccache-size >>
+  #     - run: cargo make test-member << parameters.crate >>
+  #     - run: cargo make test-member-integration << parameters.crate >>
+  #     - save-sccache
+  # test-workspace-member-with-integration-docker:
+  #   parameters:
+  #     crate:
+  #       description: Crate in workspace to test
+  #       type: string
+  #     resource_class:
+  #       description: The resource type to use for the machine
+  #       type: string
+  #     sccache-size:
+  #       type: string
+  #       default: 500M
+  #   # Using a machine image since tests will start a docker container
+  #   executor: machine-ubuntu
+  #   resource_class: << parameters.resource_class >>
+  #   steps:
+  #     - install-rust
+  #     - install-cargo-make
+  #     - checkout
+  #     - restore-cargo-and-sccache:
+  #         sccache-size: << parameters.sccache-size >>
+  #     - run:
+  #         # Servicediscovery discover-instances localstack calls
+  #         name: Add entries to /etc/hosts
+  #         command: |
+  #           sudo tee -a /etc/hosts \<<<'127.0.0.1 data-localhost'
+  #     - run: cargo make test-member-integration-docker << parameters.crate >>
+  #     - run: cargo make check-db
+  #     - run: cargo make test-member-integration-localstack << parameters.crate >>
+  #     - save-sccache
+  # test-control-api-with-docker-compose:
+  #   parameters:
+  #     resource_class:
+  #       description: The resource type to use for the machine
+  #       type: string
+  #   # Using a machine image since tests will start a docker container
+  #   executor: machine-ubuntu
+  #   resource_class: << parameters.resource_class >>
+  #   steps:
+  #     - checkout
+  #     # Shuttle's docker-compose.yaml does not support older docker-compose versions
+  #     - run: |
+  #         sudo curl -L "https://github.com/docker/compose/releases/download/v2.33.1/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+  #         sudo chmod +x /usr/local/bin/docker-compose
+  #     - run: |
+  #         /usr/local/bin/docker-compose up -d --build \
+  #         || /usr/local/bin/docker-compose logs --tail=100
+  #     - run: |
+  #         current_branch=$(git rev-parse --abbrev-ref HEAD)
+  #         seed=$(echo -n "$current_branch" | cksum | cut -d' ' -f1)
+  #         /usr/local/bin/docker-compose run --rm test-openapi --seed $seed
+  # test-control-api-e2e-with-cli:
+  #   parameters:
+  #     resource_class:
+  #       description: The resource type to use for the machine
+  #       type: string
+  #   # Using a machine image since tests will start a docker container
+  #   executor: machine-ubuntu
+  #   resource_class: << parameters.resource_class >>
+  #   steps:
+  #     - install-rust
+  #     - install-cargo-make
+  #     - checkout
+  #     # Shuttle's docker-compose.yaml does not support older docker-compose versions
+  #     - run: |
+  #         sudo curl -L "https://github.com/docker/compose/releases/download/v2.33.1/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+  #         sudo chmod +x /usr/local/bin/docker-compose
+  #     - run: |
+  #         /usr/local/bin/docker-compose up -d --build \
+  #         || /usr/local/bin/docker-compose logs --tail=100
+  #     - run: cargo make push-otel-collector-sidecar
+  #     - run: cargo make e2e
+
+workflows:
+  ci:
+    jobs:
+      - workspace-fmt-clippy
+      - test-standalone:
+          name: << matrix.path >>
+          matrix:
+            parameters:
+              path:
+                - sidecar
+                - e2e
+      - test-workspace-member:
+          name: << matrix.crate >>
+          matrix:
+            alias: test-workspace-member-medium
+            parameters:
+              resource_class:
+                - medium
+              crate:
+                - shuttle-proxy
+      - test-workspace-member:
+          name: << matrix.crate >>
+          matrix:
+            alias: test-workspace-member-xlarge
+            parameters:
+              resource_class:
+                - xlarge
+              crate:
+                - shuttle-control
+      # - test-workspace-member-with-integration:
+      #     name: << matrix.crate >>
+      #     matrix:
+      #       alias: test-workspace-member-with-integration
+      #       parameters:
+      #         resource_class:
+      #           - medium
+      #         sccache-size:
+      #           - 1G
+      #         crate: [ ] # no non-docker integration tests yet
+      #         # - shuttle-control
+      #         # - shuttle-proxy
+      # - test-workspace-member-with-integration-docker:
+      #     name: << matrix.crate >> with docker
+      #     matrix:
+      #       alias: test-workspace-member-with-integration-docker-xlarge
+      #       parameters:
+      #         resource_class:
+      #           - xlarge
+      #         sccache-size:
+      #           - 1G
+      #         crate:
+      #           - shuttle-control
+      #           # - shuttle-proxy
+      # - test-control-api-with-docker-compose:
+      #     name: shuttle-control API contract tests
+      #     resource_class: xlarge
+      # - test-control-api-e2e-with-cli:
+      #     name: Full local stack e2e tests
+      #     resource_class: xlarge
+      - cargo-audit:
+          name: Audit Cargo's dependencies for vulnerabilities

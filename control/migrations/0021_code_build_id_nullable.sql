@@ -1,0 +1,1 @@
+ALTER TABLE builds ALTER COLUMN code_build_id DROP NOT NULL;

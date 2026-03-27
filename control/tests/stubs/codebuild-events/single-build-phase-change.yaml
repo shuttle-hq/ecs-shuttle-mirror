@@ -1,0 +1,203 @@
+---
+version: "0"
+id: fcb25223-d3db-e221-5e3f-a005faadc08d
+detail-type: CodeBuild Build Phase Change
+source: aws.codebuild
+account: "000000000000"
+time: "2024-10-22T18:16:54Z"
+region: eu-west-2
+resources:
+  - arn:aws:codebuild:eu-west-2:000000000000:build/proj_01JATPW8694WJAP3P3P8A955A5:1db4ed67-b25e-49eb-aaa6-696ab7711214
+detail:
+  completed-phase: UPLOAD_ARTIFACTS
+  project-name: proj_01JATPW8694WJAP3P3P8A955A5
+  build-id: arn:aws:codebuild:eu-west-2:000000000000:build/proj_01JATPW8694WJAP3P3P8A955A5:1db4ed67-b25e-49eb-aaa6-696ab7711214
+  completed-phase-context: '[: ]'
+  additional-information:
+    cache:
+      type: NO_CACHE
+    build-number: 1.0
+    timeout-in-minutes: 30.0
+    build-complete: false
+    initiator: control-fargate-task-role/b96c100f67644f86953f5e88b0095830
+    build-start-time: Oct 22, 2024 6:12:27 PM
+    source:
+      buildspec: |
+        ---
+        version: 0.2
+        phases:
+          install:
+            commands:
+              - echo "Build starting..."
+              - nohup /usr/local/bin/dockerd --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 --storage-driver=overlay2 &
+              - timeout 15 sh -c "until docker info; do echo .; sleep 1; done"
+          pre_build:
+            commands:
+              # Recursively find and delete any user-supplied `.dockerignore` files
+              # Note: *not* doing this can break the build process in unpredictable,
+              # hard-to-diagnose ways. Also, it should be safe to do regardless as
+              # `shuttle deploy` handles filtering out most files that should
+              # be ignored, and the build process doesn't copy anything other than
+              # actual build assets and artifacts into the final stage anyway.
+              - rm -f ./**/.dockerignore || true
+              # This file is explicitly copied at the start of the "builder" stage, so ensure it exists
+              - touch shuttle_prebuild.sh
+              # Note: Plain $ substitutions are evaluated in the outer "cat >> Dockerfile <<- EOF ..." command.
+              # To use $ variables or subshells in the RUN commands, escape it: \$
+              - |
+                cat >> Dockerfile <<- EOF
+        
+                FROM 000000000000.dkr.ecr.eu-west-2.amazonaws.com/cargo-chef:latest AS chef
+                WORKDIR /app
+                ENV SHUTTLE=true
+                RUN cargo -V
+                RUN cargo chef -V
+        
+        
+                FROM chef AS planner
+                COPY . .
+                RUN cargo chef prepare
+        
+        
+                FROM chef AS builder
+        
+                COPY shuttle_prebuild.sh .
+                RUN bash shuttle_prebuild.sh
+        
+                COPY --from=planner /app/recipe.json recipe.json
+                RUN cargo chef cook --release --package hello-world
+        
+                COPY . .
+
+                RUN cargo build --release --package hello-world
+        
+                RUN bash shuttle_postbuild.sh
+        
+                RUN mv /app/target/release/hello-world /executable
+
+                RUN for path in \$(cat Shuttle.toml | tq -r '.build.assets // .build_assets // [] | join(" ")'); do find \$path -type f -exec echo \{\} \; -exec install -D \{\} /build_assets/\{\} \; ; done
+        
+        
+                FROM 000000000000.dkr.ecr.eu-west-2.amazonaws.com/runtime-base:latest AS runtime
+                WORKDIR /app
+        
+                COPY --from=builder /app/shuttle_setup_container.sh /tmp
+                RUN bash /tmp/shuttle_setup_container.sh; rm /tmp/shuttle_setup_container.sh
+        
+                COPY --from=builder /build_assets /app
+                COPY --from=builder /executable /usr/local/bin/runtime
+        
+                ENTRYPOINT ["/usr/local/bin/runtime"]
+        
+                EOF
+              # Docker needs to be authenticated against two repositories of another account at the same time while building
+              # the user image. This should be possible if we configure docker to use a credentials store that can use the
+              # right authentication based on the image uri, but the simpler approach is to pull the images before building,
+              # and after logging for each of them respectively, and use their local versions when building the user image.
+              - aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin 000000000000.dkr.ecr.eu-west-2.amazonaws.com/cargo-chef:latest
+              - docker pull 000000000000.dkr.ecr.eu-west-2.amazonaws.com/cargo-chef:latest
+              - aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin 000000000000.dkr.ecr.eu-west-2.amazonaws.com/runtime-base:latest
+              - docker pull 000000000000.dkr.ecr.eu-west-2.amazonaws.com/runtime-base:latest
+              - aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin 000000000000.dkr.ecr.eu-west-2.amazonaws.com/proj_01jatpw8694wjap3p3p8a955a5
+              - docker buildx create --name gigachad-builder --driver docker-container --bootstrap
+              - docker buildx inspect gigachad-builder
+          build:
+            commands:
+              - export DOCKER_BUILDKIT=1
+              - echo "==== BUILD START ===="
+              - |
+                docker build . \
+                    --builder gigachad-builder \
+                    --push \
+                    --tag 000000000000.dkr.ecr.eu-west-2.amazonaws.com/proj_01jatpw8694wjap3p3p8a955a5:latest \
+                    --tag 000000000000.dkr.ecr.eu-west-2.amazonaws.com/proj_01jatpw8694wjap3p3p8a955a5:bld_01JATPW90REHWETP073Z8V76YC \
+                    --tag 000000000000.dkr.ecr.eu-west-2.amazonaws.com/proj_01jatpw8694wjap3p3p8a955a5:depl_01JATPW94CT741NP5109WJ2YT6 \
+                    --cache-from type=registry,ref=000000000000.dkr.ecr.eu-west-2.amazonaws.com/proj_01jatpw8694wjap3p3p8a955a5:buildcache \
+                    --cache-to   type=registry,ref=000000000000.dkr.ecr.eu-west-2.amazonaws.com/proj_01jatpw8694wjap3p3p8a955a5:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+              - echo "==== BUILD END ===="
+      location: dev-builder-archives/proj_01JATPW8694WJAP3P3P8A955A5.zip
+      type: S3
+    source-version: 7ahytLaJamoThc5RbRhhXeRdZs7fp8bb
+    artifact:
+      location: ""
+    environment:
+      image: aws/codebuild/standard:7.0
+      privileged-mode: true
+      image-pull-credentials-type: CODEBUILD
+      compute-type: BUILD_GENERAL1_MEDIUM
+      type: LINUX_CONTAINER
+      environment-variables: [ ]
+    logs:
+      group-name: proj_01JATPW8694WJAP3P3P8A955A5
+      stream-name: bld_01JATPW90REHWETP073Z8V76YC/1db4ed67-b25e-49eb-aaa6-696ab7711214
+      deep-link: https://console.aws.amazon.com/cloudwatch/home?region=eu-west-2#logsV2:log-groups/log-group/proj_01JATPW8694WJAP3P3P8A955A5/log-events/bld_01JATPW90REHWETP073Z8V76YC$252F1db4ed67-b25e-49eb-aaa6-696ab7711214
+    phases:
+      - phase-context: [ ]
+        start-time: Oct 22, 2024 6:12:27 PM
+        end-time: Oct 22, 2024 6:12:27 PM
+        duration-in-seconds: 0.0
+        phase-type: SUBMITTED
+        phase-status: SUCCEEDED
+      - phase-context: [ ]
+        start-time: Oct 22, 2024 6:12:27 PM
+        end-time: Oct 22, 2024 6:12:28 PM
+        duration-in-seconds: 0.0
+        phase-type: QUEUED
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:12:28 PM
+        end-time: Oct 22, 2024 6:12:36 PM
+        duration-in-seconds: 7.0
+        phase-type: PROVISIONING
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:12:36 PM
+        end-time: Oct 22, 2024 6:12:37 PM
+        duration-in-seconds: 1.0
+        phase-type: DOWNLOAD_SOURCE
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:12:37 PM
+        end-time: Oct 22, 2024 6:12:37 PM
+        duration-in-seconds: 0.0
+        phase-type: INSTALL
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:12:37 PM
+        end-time: Oct 22, 2024 6:13:33 PM
+        duration-in-seconds: 55.0
+        phase-type: PRE_BUILD
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:13:33 PM
+        end-time: Oct 22, 2024 6:16:54 PM
+        duration-in-seconds: 201.0
+        phase-type: BUILD
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:16:54 PM
+        end-time: Oct 22, 2024 6:16:54 PM
+        duration-in-seconds: 0.0
+        phase-type: POST_BUILD
+        phase-status: SUCCEEDED
+      - phase-context:
+          - ': '
+        start-time: Oct 22, 2024 6:16:54 PM
+        end-time: Oct 22, 2024 6:16:54 PM
+        duration-in-seconds: 0.0
+        phase-type: UPLOAD_ARTIFACTS
+        phase-status: SUCCEEDED
+      - start-time: Oct 22, 2024 6:16:54 PM
+        phase-type: FINALIZING
+    queued-timeout-in-minutes: 480.0
+  completed-phase-status: SUCCEEDED
+  completed-phase-duration-seconds: 0.0
+  version: "1"
+  completed-phase-start: Oct 22, 2024 6:16:54 PM
+  completed-phase-end: Oct 22, 2024 6:16:54 PM

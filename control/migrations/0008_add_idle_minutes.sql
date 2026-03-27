@@ -1,0 +1,2 @@
+ALTER TABLE projects
+ADD COLUMN idle_minutes INTEGER NOT NULL;

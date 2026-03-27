@@ -1,0 +1,175 @@
+# yamllint disable rule:quoted-strings
+---
+receivers:
+  awsecscontainermetrics:
+    collection_interval: 60s
+
+processors:
+  # WARNING: S3 costs can **dramatically** increase with a large number of PutObject API requests!
+  #
+  # Pricing example:
+  # Each user task contains 3 containers: runtime, sidecar, and otel-collector.
+  # That will produce 4 resource metrics (1 for the task, 3 for the containers).
+  # With metrics collection every 1 minute, and without any batching,
+  # that will result in 4 * 60 = 240 S3 objects created per task per hour.
+  # For 1,000 running user projects, that scales to 240,000 S3 objects per hour.
+  # At the price of $0.0053 per 1,000 PUT requests that will cost $1.272 per hour or $915.84 per month!
+  #
+  # We use batching to mitigate that cost (and also to make Athena queries more efficient,
+  # because it prefers smaller number of large files over a large number of small files).
+  #
+  # Pricing example:
+  # With the same configuration as above, but with batching every 15 minutes,
+  # we are going to produce only 4 S3 objects per task per hour.
+  # That translates into 4,000 PUT requests per hour, at a cost of $0.0212 per hour or $15.264 per month.
+  # Therefore, batching achieves a 60x reduction in cost!
+  #
+  # Configuration reference:
+  # https://github.com/open-telemetry/opentelemetry-collector/tree/main/processor/batchprocessor
+  batch/ecs_metrics:
+    # Both `send_batch_size` and `timeout` act as triggers to flush the buffer (whichever triggers first, time or size).
+    timeout: 15m
+    send_batch_size: 10000
+    # The upstream components in the pipeline can produce series of telemetry data that go over the `send_batch_size`
+    # threshold. In that case, `send_batch_max_size` acts as a hard limit on the number of items that are sent
+    # downstream per batch.
+    send_batch_max_size: 20000
+
+  filter/ecs_metrics:
+    metrics:
+      include:
+        match_type: regexp
+        metric_names:
+          - '.*\.task\.memory\.reserved'  # Extract the task metric only, it's not used for the containers
+          - '.*\.memory\.utilized'
+          - '.*\.cpu\.reserved'
+          - '.*\.cpu\.usage\.vcpu'
+          - '.*\.network\.rate\.rx'
+          - '.*\.network\.io\.usage\.rx_dropped'
+          - '.*\.network\.io\.usage\.rx_errors'
+          - '.*\.network\.io\.usage\.rx_packets'
+          - '.*\.network\.rate\.tx'
+          - '.*\.network\.io\.usage\.tx_dropped'
+          - '.*\.network\.io\.usage\.tx_errors'
+          - '.*\.network\.io\.usage\.tx_packets'
+          - '.*\.storage\.read_bytes'
+          - '.*\.storage\.write_bytes'
+
+  # Refactor resource attributes to conform to ECS container insights dimensions
+  transform/ecs_metrics:
+    error_mode: ignore
+    metric_statements:
+      # Task metrics
+      - context: resource
+        conditions:
+          - 'attributes["container.id"] == nil'
+        statements:
+          - 'set(attributes["type"], "Task")'
+          - 'set(attributes["clustername"], attributes["aws.ecs.cluster.name"])'
+          - 'set(attributes["servicename"], attributes["aws.ecs.service.name"])'
+          # Fallback to ECS task family if the ECS service name is not populated
+          - 'set(attributes["servicename"], attributes["aws.ecs.task.family"]) where attributes["servicename"] == ""'
+          - 'set(attributes["taskid"], attributes["aws.ecs.task.id"])'
+          - 'set(attributes["taskdefinitionfamily"], attributes["aws.ecs.task.family"])'
+          - 'set(attributes["taskdefinitionrevision"], attributes["aws.ecs.task.revision"])'
+          - 'set(attributes["knownstatus"], attributes["aws.ecs.task.known_status"])'
+          - 'set(attributes["launchtype"], attributes["aws.ecs.task.launch_type"])'
+      - context: metric
+        conditions:
+          - 'resource.attributes["container.id"] == nil'
+        statements:
+          - 'set(name, "cpuutilized") where name == "ecs.task.cpu.usage.vcpu"'
+          - 'set(name, "cpureserved") where name == "ecs.task.cpu.reserved"'
+          - 'set(name, "memoryutilized") where name == "ecs.task.memory.utilized"'
+          - 'set(name, "memoryreserved") where name == "ecs.task.memory.reserved"'
+          - 'set(name, "storagereadbytes") where name == "ecs.task.storage.read_bytes"'
+          - 'set(name, "storagewritebytes") where name == "ecs.task.storage.write_bytes"'
+          - 'set(name, "networkrxbytes") where name == "ecs.task.network.rate.rx"'
+          - 'set(name, "networkrxdropped") where name == "ecs.task.network.io.usage.rx_dropped"'
+          - 'set(name, "networkrxerrors") where name == "ecs.task.network.io.usage.rx_errors"'
+          - 'set(name, "networkrxpackets") where name == "ecs.task.network.io.usage.rx_packets"'
+          - 'set(name, "networktxbytes") where name == "ecs.task.network.rate.tx"'
+          - 'set(name, "networktxdropped") where name == "ecs.task.network.io.usage.tx_dropped"'
+          - 'set(name, "networktxerrors") where name == "ecs.task.network.io.usage.tx_errors"'
+          - 'set(name, "networktxpackets") where name == "ecs.task.network.io.usage.tx_packets"'
+      # Container metrics
+      - context: resource
+        conditions:
+          - 'attributes["container.id"] != nil'
+        statements:
+          - 'set(attributes["type"], "Container")'
+          - 'set(attributes["clustername"], attributes["aws.ecs.cluster.name"])'
+          - 'set(attributes["servicename"], attributes["aws.ecs.service.name"])'
+          # Fallback to ECS task family if the ECS service name is not populated
+          - 'set(attributes["servicename"], attributes["aws.ecs.task.family"]) where attributes["servicename"] == ""'
+          - 'set(attributes["containername"], attributes["container.name"])'
+          - 'set(attributes["taskid"], attributes["aws.ecs.task.id"])'
+          - 'set(attributes["taskdefinitionfamily"], attributes["aws.ecs.task.family"])'
+          - 'set(attributes["taskdefinitionrevision"], attributes["aws.ecs.task.revision"])'
+          # yamllint disable-line rule:line-length
+          - 'set(attributes["image"], Concat([attributes["container.image.name"], attributes["container.image.tag"]], ":"))'
+          - 'set(attributes["containerknownstatus"], attributes["aws.ecs.container.know_status"])'
+      - context: metric
+        conditions:
+          - 'resource.attributes["container.id"] != nil'
+        statements:
+          - 'set(name, "cpuutilized") where name == "container.cpu.usage.vcpu"'
+          - 'set(name, "cpureserved") where name == "container.cpu.reserved"'
+          - 'set(name, "memoryutilized") where name == "container.memory.utilized"'
+          - 'set(name, "storagereadbytes") where name == "container.storage.read_bytes"'
+          - 'set(name, "storagewritebytes") where name == "container.storage.write_bytes"'
+          - 'set(name, "networkrxbytes") where name == "container.network.rate.rx"'
+          - 'set(name, "networkrxdropped") where name == "container.network.io.usage.rx_dropped"'
+          - 'set(name, "networkrxerrors") where name == "container.network.io.usage.rx_errors"'
+          - 'set(name, "networkrxpackets") where name == "container.network.io.usage.rx_packets"'
+          - 'set(name, "networktxbytes") where name == "container.network.rate.tx"'
+          - 'set(name, "networktxdropped") where name == "container.network.io.usage.tx_dropped"'
+          - 'set(name, "networktxerrors") where name == "container.network.io.usage.tx_errors"'
+          - 'set(name, "networktxpackets") where name == "container.network.io.usage.tx_packets"'
+      # Final transformations
+      - context: metric
+        statements:
+          # Convert from vCPU to CPU units to match cpureserved
+          - 'scale_metric(1024.0) where name == "cpuutilized"'
+      - context: datapoint
+        conditions:
+          - 'metric.name == "networkrxbytes"'
+          - 'metric.name == "networktxbytes"'
+        statements:
+          # Truncate to the nearest integer number
+          - 'set(value_int, Int(value_double))'
+      # Remove the unwanted attributes and add OTEL collector version
+      - context: resource
+        statements:
+          - 'set(attributes["otelcollectorversion"], "${env:OTEL_COLLECTOR_VERSION:-latest}")'
+          # WARNING: The \ characters inside the string need to be escaped!
+          - 'delete_matching_keys(attributes, "aws\\.ecs\\..*")'
+          # WARNING: The \ characters inside the string need to be escaped!
+          - 'delete_matching_keys(attributes, "cloud\\..*")'
+          # WARNING: The \ characters inside the string need to be escaped!
+          - 'delete_matching_keys(attributes, "container\\..*")'
+
+exporters:
+  awss3/ecs_metrics:
+    encoding: 'athena_metrics_encoding'
+    encoding_file_extension: 'json'
+    s3uploader:
+      region: '${env:AWS_REGION}'
+      s3_bucket: '${env:SHUTTLE_CONTAINER_METRICS_BUCKET}'
+      # WARNING: The S3 prefix MUST NOT start or end with a forward slash '/'
+      s3_prefix: '${env:SHUTTLE_ENV}/otel_metrics/raw'
+      s3_partition: 'hour'
+      compression: 'gzip'
+
+service:
+  pipelines:
+    metrics/ecs_metrics:
+      receivers:
+        - awsecscontainermetrics
+      processors:
+        - filter/ecs_metrics
+        - transform/ecs_metrics
+        - batch/ecs_metrics
+      exporters:
+        - debug
+        - awss3/ecs_metrics

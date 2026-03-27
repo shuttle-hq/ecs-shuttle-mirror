@@ -1,0 +1,103 @@
+id: 73906e31-708d-355b-de83-6598eb319511
+time: '2025-02-05T08:14:25Z'
+detail:
+  cpu: '256'
+  group: service:proj_01JEP8ZFY0B3QAC5NCDEVX67E1
+  memory: '512'
+  taskArn: arn:aws:ecs:eu-west-2:111122223333:task/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220
+  version: 11
+  stopCode: SpotInterruption
+  createdAt: '2025-02-04T15:26:36.491Z'
+  overrides:
+    containerOverrides:
+      - name: aws-otel-collector-sidecar
+      - name: runtime
+      - name: sidecar
+  startedAt: '2025-02-04T15:27:07.596Z'
+  startedBy: ecs-svc/8025813717012267782
+  stoppedAt: '2025-02-05T08:14:25.7Z'
+  updatedAt: '2025-02-05T08:14:25.7Z'
+  attributes:
+    - name: ecs.cpu-architecture
+      value: x86_64
+  clusterArn: arn:aws:ecs:eu-west-2:111122223333:cluster/dev-user-cluster-fargate-1
+  containers:
+    - cpu: '0'
+      name: aws-otel-collector-sidecar
+      image: 730335342295.dkr.ecr.eu-west-2.amazonaws.com/otel-collector-sidecar:5076cff65dd9e62ffe95962bfb1008c7db8e3ed5
+      taskArn: arn:aws:ecs:eu-west-2:111122223333:task/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220
+      exitCode: 0
+      runtimeId: f2951dcba4f743abb594768dd97c2220-0345367991
+      lastStatus: STOPPED
+      imageDigest: sha256:b64d1602b89c554a5a2033d50d192fadd50e3b4faaac3c4250e94bba55c96f3e
+      containerArn: arn:aws:ecs:eu-west-2:111122223333:container/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220/3b83d738-1a01-4511-8cdb-3e542dcc3062
+      networkInterfaces:
+        - attachmentId: a75a023e-7149-459f-aa82-9c5799ee7548
+          privateIpv4Address: 10.13.191.41
+    - cpu: '0'
+      name: runtime
+      image: 111122223333.dkr.ecr.eu-west-2.amazonaws.com/proj_01jep8zfy0b3qac5ncdevx67e1:bld_01JK8S24ACF9STXZ0ZT9PPMV8M
+      taskArn: arn:aws:ecs:eu-west-2:111122223333:task/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220
+      exitCode: 137
+      runtimeId: f2951dcba4f743abb594768dd97c2220-1153448235
+      lastStatus: STOPPED
+      imageDigest: sha256:c17a484b3eb41f7cfcbb0c560cce0dc754e7043a773b4a5fa3391e134df0d05f
+      containerArn: arn:aws:ecs:eu-west-2:111122223333:container/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220/44343a38-e6c5-4eee-88d2-7e74a8db31d0
+      networkInterfaces:
+        - attachmentId: a75a023e-7149-459f-aa82-9c5799ee7548
+          privateIpv4Address: 10.13.191.41
+    - cpu: '0'
+      name: sidecar
+      image: 730335342295.dkr.ecr.eu-west-2.amazonaws.com/auth-sidecar:d6e2744a84b22ac7cbf233046f7df53b296d207a
+      taskArn: arn:aws:ecs:eu-west-2:111122223333:task/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220
+      exitCode: 137
+      runtimeId: f2951dcba4f743abb594768dd97c2220-0490220192
+      lastStatus: STOPPED
+      imageDigest: sha256:644b98369825e8647318d4d2f932358ee8056cff48408f1276708082f9c85d59
+      containerArn: arn:aws:ecs:eu-west-2:111122223333:container/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220/ffbbc8fc-6546-4c35-9fcc-5d98c8c093bf
+      networkInterfaces:
+        - attachmentId: a75a023e-7149-459f-aa82-9c5799ee7548
+          privateIpv4Address: 10.13.191.41
+  lastStatus: STOPPED
+  launchType: FARGATE
+  stoppingAt: '2025-02-05T08:12:26.5Z'
+  attachments:
+    - id: 07710321-34c9-437b-b8bb-86cc74c093c0
+      type: sdi
+      status: DELETED
+      details: []
+    - id: a75a023e-7149-459f-aa82-9c5799ee7548
+      type: eni
+      status: DELETED
+      details:
+        - name: subnetId
+          value: subnet-0b09f0129a3a4194c
+        - name: networkInterfaceId
+          value: eni-087c9beed1421cb80
+        - name: macAddress
+          value: 02:95:bc:13:87:a7
+        - name: privateDnsName
+          value: ip-10-13-191-41.eu-west-2.compute.internal
+        - name: privateIPv4Address
+          value: 10.13.191.41
+  connectivity: CONNECTED
+  desiredStatus: STOPPED
+  pullStartedAt: '2025-02-04T15:26:47.792Z'
+  pullStoppedAt: '2025-02-04T15:26:54.182Z'
+  stoppedReason: Your Spot Task was interrupted.
+  connectivityAt: '2025-02-04T15:26:39.936Z'
+  platformVersion: 1.4.0
+  availabilityZone: eu-west-2c
+  ephemeralStorage:
+    sizeInGiB: 20
+  taskDefinitionArn: arn:aws:ecs:eu-west-2:111122223333:task-definition/proj_01JEP8ZFY0B3QAC5NCDEVX67E1:64
+  executionStoppedAt: '2025-02-05T08:13:21.614Z'
+  capacityProviderName: FARGATE_SPOT
+  enableExecuteCommand: false
+region: eu-west-2
+source: aws.ecs
+account: '111122223333'
+version: '0'
+resources:
+  - arn:aws:ecs:eu-west-2:111122223333:task/dev-user-cluster-fargate-1/f2951dcba4f743abb594768dd97c2220
+detail-type: ECS Task State Change

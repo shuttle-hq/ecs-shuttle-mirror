@@ -1,0 +1,238 @@
+<svg fill="none" viewBox="0 0 400 100" width="600" height="300" xmlns="http://www.w3.org/2000/svg">
+    <foreignObject width="100%" height="100%">
+        <div xmlns="http://www.w3.org/1999/xhtml">
+            <style>
+                @font-face {
+                font-family: 'Lato';
+                font-style: normal;
+                font-weight: 400;
+                src: url('https://fonts.gstatic.com/s/lato/v24/S6uyw4BMUTPHjxAwXiWtFCfQ7A.woff2') format('woff2');
+                unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB,
+                U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+                }
+
+                @font-face {
+                font-family: 'Lato';
+                font-style: normal;
+                font-weight: 400;
+                src: url('https://fonts.gstatic.com/s/lato/v24/S6uyw4BMUTPHjx4wXiWtFCc.woff2') format('woff2');
+                unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+                U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+                }
+
+                @keyframes space-in {
+                0% {
+                transform: scale(0.6);
+                opacity: 1;
+                }
+                100% {
+                transform: scale(1.4);
+                opacity: 1;
+                }
+                }
+
+                @keyframes space-out {
+                0% {
+                transform: scale(0.6);
+                opacity: 1;
+                }
+                100% {
+                transform: scale(1.2);
+                opacity: 1;
+                }
+                }
+
+                @keyframes shuttle-icon {
+                0% {
+                transform: translate(0, 0);
+                filter: blur(0);
+                opacity: 1;
+                }
+                70% {
+                transform: translate(0, 0);
+                filter: blur(0);
+                opacity: 1;
+                }
+                100% {
+                transform: translate(225px, -225px);
+                filter: blur(30px);
+                opacity: .4;
+                }
+                }
+
+                h1 {
+                width: 100%;
+                display: flex;
+                color: white;
+                align-items: center;
+                justify-content: center;
+                font-family: Lato, sans-serif;
+                font-weight: 400;
+                font-style: normal;
+                margin-bottom: -5%;
+                }
+
+                h4 {
+                width: 100%;
+                display: flex;
+                color: white;
+                align-items: center;
+                justify-content: center;
+                font-family: Lato, sans-serif;
+                font-weight: 400;
+                font-size: 80%;
+                font-style: normal;
+                // margin-top: -5%;
+                // margin-left: -1%;
+                }
+
+                .background {
+                height: 100vh;
+                overflow: hidden;
+                background: radial-gradient(circle at 10% 100%, rgba(50, 74, 168, 1.0) 0, rgba(11, 17, 41, 1.0) 18%,
+                black 100%);
+                }
+
+                .space {
+                border: none;
+                bottom: 0;
+                left: 0;
+                position: absolute;
+                right: 0;
+                top: 0;
+                }
+
+                .stars1 {
+                animation-name: space-in;
+                animation-delay: none;
+                animation-duration: 20s;
+                animation-direction: alternate;
+                animation-fill-mode: both;
+                animation-play-state: running;
+                animation-iteration-count: infinite;
+                animation-timing-function: linear;
+                background-image:
+                radial-gradient(1px 1px at 8% 89%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 55% 34%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 7% 83%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 39% 53%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 35% 77%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 90% 74%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 60% 25%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 92% 39%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 63% 79%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 46% 49%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 65% 40%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 45% 43%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 9% 65%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 12% 21%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 94% 14%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 66% 52%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 30% 42%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 22% 58%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 61% 46%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 50% 17%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 43% 30%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 13% 32%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 24% 54%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 76% 71%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 17% 76%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 85% 63%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 91% 22%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 29% 61%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 96% 31%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 41% 37%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 62% 18%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 97% 55%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 32% 78%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 18% 64%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 86% 80%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 83% 68%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 93% 29%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 74% 56%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 2% 50%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 28% 67%, white, rgba(255, 255, 255, 0));
+                }
+
+                .stars2 {
+                animation-name: space-out;
+                animation-delay: none;
+                animation-duration: 20s;
+                animation-direction: alternate-reverse;
+                animation-fill-mode: both;
+                animation-play-state: running;
+                animation-iteration-count: infinite;
+                animation-timing-function: linear;
+                background-image: radial-gradient(3px 3px at 20% 71%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 55% 26%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 64% 63%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 78% 72%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 62% 54%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 96% 66%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 24% 68%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 87% 64%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 39% 85%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 70% 37%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 19% 62%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 26% 42%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 76% 79%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 57% 73%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 81% 36%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 6% 11%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 45% 81%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 38% 59%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 52% 57%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 23% 21%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 85% 22%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 8% 15%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 56% 78%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 5% 82%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 74% 48%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 37% 20%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 66% 69%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 88% 44%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 42% 55%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 53% 10%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 73% 28%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 71% 46%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 61% 38%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(2px 2px at 86% 84%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 11% 34%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 54% 77%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(3px 3px at 9% 50%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 82% 58%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 91% 33%, white, rgba(255, 255, 255, 0)),
+                radial-gradient(1px 1px at 34% 53%, white, rgba(255, 255, 255, 0));
+                }
+
+                .shuttle-icon {
+                margin-left: 1%;
+                display: inline-block;
+                animation: shuttle-icon 3s cubic-bezier(0.455, 0.030, 0.515, 0.955) infinite both;
+                }
+
+                .version {
+                font-size: 55%;
+                margin-left: 5px;
+                margin-top: 12px;
+                }
+
+                @media (prefers-reduced-motion) {
+                .space { animation: none; }
+                .stars1 { animation: none; }
+                .stars2 { animation: none; }
+                .shuttle-icon { animation: none; }
+                }
+            </style>
+            <div class="background">
+                <div class="space stars1"/>
+                <div class="space stars2"/>
+                <div class="space">
+                    <h1>Shuttle Platform</h1>
+                    <h4>Version 2: Scalability Boogaloo</h4>
+                </div>
+            </div>
+
+        </div>
+    </foreignObject>
+</svg>

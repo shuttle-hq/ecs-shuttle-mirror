@@ -1,0 +1,50 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - echo "Build starting..."
+      # Recursively find and delete any user-supplied `.dockerignore` files
+      # Note: *not* doing this can break the build process in unpredictable,
+      # hard-to-diagnose ways. Also, it should be safe to do regardless as
+      # `shuttle deploy` handles filtering out most files that should
+      # be ignored, and the build process doesn't copy anything other than
+      # actual build assets and artifacts into the final stage anyway.
+      - rm -f ./**/.dockerignore || true
+      # This file is explicitly copied at the start of the "builder" stage, so ensure it exists
+      - touch shuttle_prebuild.sh
+      # Note: Plain $ substitutions are evaluated in the outer "cat >> Dockerfile <<- EOF ..." command.
+      # To use $ variables or subshells in the RUN commands, escape it: \$
+      - |
+        cat >> Dockerfile <<- EOF
+        {%- block Dockerfile %}{% endblock %}
+        EOF
+      # Docker needs to be authenticated against these accounts for these images:
+      # - SharedServices:
+      #   - buildkit
+      #   - cargo-chef (builder)
+      #   - runtime-base
+      # - The current env account:
+      #   - The user project repository
+      - aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin {{ shared_services_ecr_host }}
+      - aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin {{ repository_ecr_host }}
+      - docker buildx create --name gigachad-builder --driver docker-container --bootstrap --driver-opt image={{ buildkit_image }}
+      - docker buildx inspect gigachad-builder
+  build:
+    commands:
+      - export DOCKER_BUILDKIT=1
+      - echo "==== BUILD START ===="
+      # Docker build with multiple output targets:
+      # - Tags: Push to ECR with latest, build_id, and deployment_id tags
+      # - Cache settings: Use and update build cache in ECR to speed up future builds
+      #   Cache is stored with the "buildcache" tag and uses OCI-compliant media types
+      #   The max cache mode preserves all intermediate layers
+      - |
+        docker build . \
+            --builder gigachad-builder \
+            --push \
+            --tag {{ repository_uri }}:latest \
+            --tag {{ repository_uri }}:{{ build_id }} \
+            --tag {{ repository_uri }}:{{ deployment_id }} \
+            --cache-from type=registry,ref={{ repository_uri }}:buildcache \
+            --cache-to   type=registry,ref={{ repository_uri }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
+      - echo "==== BUILD END ===="

@@ -1,0 +1,120 @@
+name: Deploy the service
+
+on:
+  workflow_call:
+    inputs:
+      enabled:
+        description: Specify whether the job needs to run or should be skipped
+        required: true
+        type: boolean
+        default: true
+      environment:
+        description: Environment for deployment
+        required: true
+        type: string
+      aws-region:
+        description: AWS region where the deployment will be done
+        required: true
+        type: string
+      update-ssm:
+        description: Specify whether the SSM parameter needs to be updated
+        required: false
+        type: boolean
+        default: false
+      ssm-parameter-name:
+        description: Name of the SSM parameter to be updated (automatically prefixed by environment name)
+        required: false # Required if `update-ssm` is set to `true`
+        type: string
+        default: ''
+      image-ref:
+        description: A fully-qualified container image reference, with registry, image name, and tag or SHA256 hash
+        required: true
+        type: string
+      deploy-ecs-service:
+        description: Specify whether the ECS service needs to be deployed
+        required: false
+        type: boolean
+        default: false
+      ecs-cluster:
+        description: Name of the ECS cluster
+        required: false # Required if `deploy-ecs-service` is set to `true`
+        type: string
+        default: ''
+      ecs-service:
+        description: Name of the ECS service
+        required: false # Required if `deploy-ecs-service` is set to `true`
+        type: string
+        default: ''
+      ecs-task-definition-family:
+        description: Task definition family for the ECS service to be updated
+        required: false # Required if `deploy-ecs-service` is set to `true`
+        type: string
+        default: ''
+      container-name:
+        description: Name of the container inside the ECS service to be updated
+        required: false # Required if `deploy-ecs-service` is set to `true`
+        type: string
+        default: ''
+
+jobs:
+  deploy:
+    name: Deploy the service
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+
+    if: inputs.enabled
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        timeout-minutes: 1 # If the step times out, most likely it means that no or wrong IAM role was provided
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ inputs.aws-region }}
+          allowed-account-ids: ${{ vars.AWS_ALLOWED_ACCOUNT_IDS }}
+
+      - name: Store SSM Parameter
+        uses: joshghent/aws-ssm-parameter-store@bb9b4d323cc55669470f0e9ed6d1f5a02a4e3aa6 # v2.2.0
+        if: inputs.update-ssm
+        with:
+          ssm-path: "/${{ inputs.environment }}/${{ inputs.ssm-parameter-name }}"
+          ssm-value: "${{ inputs.image-ref }}"
+          aws-region: ${{ inputs.aws-region }}
+          ssm-value-type: "String"
+
+      - name: Configure AWS credentials (chained role)
+        uses: aws-actions/configure-aws-credentials@00943011d9042930efac3dcd3a170e4273319bc8 # v5.1.0
+        if: inputs.deploy-ecs-service
+        timeout-minutes: 1 # If the step times out, most likely it means that no or wrong IAM role was provided
+        with:
+          role-chaining: true
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ inputs.aws-region }}
+          allowed-account-ids: ${{ vars.AWS_ALLOWED_ACCOUNT_IDS }}
+
+      - name: Fill in the new image ID in the Amazon ECS task definition
+        id: render-task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@cbed19f1b86bbb18f59cfffde7107b93cc9b75da # v1.8.1
+        if: inputs.deploy-ecs-service
+        with:
+          task-definition-family: "${{ inputs.ecs-task-definition-family }}"
+          container-name: "${{ inputs.container-name }}"
+          image: "${{ inputs.image-ref }}"
+
+      - name: Update AWS ECS service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@1beffbdddb3eb5f83c7a746c3e9bafeccdccbbaa # v2.4.0
+        if: inputs.deploy-ecs-service
+        timeout-minutes: 10 # If the ECS deployment does not complete within 10 minutes, most likely it has failed
+        with:
+          cluster: "${{ inputs.ecs-cluster }}"
+          service: "${{ inputs.ecs-service }}"
+          task-definition: ${{ steps.render-task-def.outputs.task-definition }}
+          propagate-tags: SERVICE
+          wait-for-service-stability: true
+          # To prevent drifts in Terraform, preserve empty maps/arrays for the below properties
+          keep-null-value-keys: linuxParameters,secretOptions,secrets

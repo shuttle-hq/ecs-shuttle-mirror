@@ -1,0 +1,20 @@
+{
+  "id": "8303185a-19fc-3b94-8bef-a3a2991119e3",
+  "time": "2025-01-29T09:58:05Z",
+  "detail": {
+    "reason": "ECS deployment circuit breaker: tasks failed to start.",
+    "eventName": "SERVICE_DEPLOYMENT_FAILED",
+    "eventType": "ERROR",
+    "updatedAt": "2025-01-29T09:54:04.725Z",
+    "clusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/staging-user-cluster-fargate-1",
+    "deploymentId": "ecs-svc/5529211669539429548"
+  },
+  "region": "eu-west-2",
+  "source": "aws.ecs",
+  "account": "111122223333",
+  "version": "0",
+  "resources": [
+    "arn:aws:ecs:eu-west-2:111122223333:service/staging-user-cluster-fargate-1/proj_01JJRQG2TXYFWAKEBN23MAAR7A"
+  ],
+  "detail-type": "ECS Deployment State Change"
+}

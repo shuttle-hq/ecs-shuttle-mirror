@@ -1,0 +1,39 @@
+---
+exporters:
+  otlphttp/betterstack:
+    endpoint: https://{{ host }}
+    headers:
+      Authorization: Bearer {{ source_token }}
+
+service:
+  pipelines:
+    logs/betterstack:
+      receivers:
+        - otlp/user-telemetry
+      processors:
+        - batch/user-logs
+      exporters:
+    {%- if upgraded %}
+        - otlphttp/betterstack
+    {%- else %}
+        - nop
+    {%- endif %}
+
+    traces/betterstack:
+      receivers:
+        - otlp/user-telemetry
+      processors:
+        - batch/user-traces
+      exporters:
+        - nop
+
+    metrics/betterstack:
+      receivers:
+    {%- if upgraded %}
+        - forward/user-metrics
+    {%- endif %}
+        - forward/ecs-user-container-metrics
+      processors:
+        - batch/user-metrics
+      exporters:
+        - otlphttp/betterstack

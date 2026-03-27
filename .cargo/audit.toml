@@ -1,0 +1,17 @@
+[advisories]
+ignore = [
+  # Advisory about a vulnerability in rsa, which we don't use, but it is pulled in via sqlx due
+  # to a bug in cargo. See https://github.com/shuttle-hq/shuttle/pull/1475 for context.
+  "RUSTSEC-2023-0071",
+  # Vulnerabilities in transient dependencies of Pingora
+  "RUSTSEC-2024-0437",
+  "RUSTSEC-2024-0375",
+  "RUSTSEC-2024-0388",
+  "RUSTSEC-2024-0384",
+  "RUSTSEC-2024-0436",
+  "RUSTSEC-2024-0370",
+  "RUSTSEC-2024-0320",
+  "RUSTSEC-2025-0069",
+  # The ignore for RUSTSEC-2021-0145 is for crossbeam-utils advisory
+  "RUSTSEC-2021-0145"
+]

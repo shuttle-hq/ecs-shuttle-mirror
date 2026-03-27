@@ -1,0 +1,2 @@
+ALTER TABLE deployments
+ADD COLUMN state_version INT NOT NULL DEFAULT 0;

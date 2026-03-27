@@ -1,0 +1,424 @@
+                      Table "public._sqlx_migrations"
+     Column     |           Type           | Collation | Nullable | Default
+----------------+--------------------------+-----------+----------+---------
+ version        | bigint                   |           | not null |
+ description    | text                     |           | not null |
+ installed_on   | timestamp with time zone |           | not null | now()
+ success        | boolean                  |           | not null |
+ checksum       | bytea                    |           | not null |
+ execution_time | bigint                   |           | not null |
+Indexes:
+    "_sqlx_migrations_pkey" PRIMARY KEY, btree (version)
+
+
+                             Table "public.acme_challenges"
+      Column      |           Type           | Collation | Nullable |      Default
+------------------+--------------------------+-----------+----------+-------------------
+ well_known_value | text                     |           | not null |
+ key_auth         | text                     |           | not null |
+ created_at       | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "acme_challenges_pkey" PRIMARY KEY, btree (well_known_value)
+
+
+                     View "public.active_projects"
+   Column   |           Type           | Collation | Nullable | Default
+------------+--------------------------+-----------+----------+---------
+ id         | text                     |           |          |
+ user_id    | text                     |           |          |
+ name       | text                     |           |          |
+ secret     | text                     |           |          |
+ nonce      | text                     |           |          |
+ created_at | timestamp with time zone |           |          |
+ updated_at | timestamp with time zone |           |          |
+ deleted_at | timestamp with time zone |           |          |
+ repo_uri   | text                     |           |          |
+
+
+                     View "public.active_resources"
+   Column   |           Type           | Collation | Nullable | Default
+------------+--------------------------+-----------+----------+---------
+ id         | text                     |           |          |
+ project_id | text                     |           |          |
+ type       | text                     |           |          |
+ data       | bytea                    |           |          |
+ config     | bytea                    |           |          |
+ created_at | timestamp with time zone |           |          |
+ updated_at | timestamp with time zone |           |          |
+ deleted_at | timestamp with time zone |           |          |
+ state      | text                     |           |          |
+
+
+                        View "public.active_users"
+    Column    |           Type           | Collation | Nullable | Default
+--------------+--------------------------+-----------+----------+---------
+ account_name | text                     |           |          |
+ key          | text                     |           |          |
+ account_tier | text                     |           |          |
+ user_id      | text                     |           |          |
+ auth0_id     | text                     |           |          |
+ deleted_at   | timestamp with time zone |           |          |
+ created_at   | timestamp with time zone |           |          |
+ updated_at   | timestamp with time zone |           |          |
+ suspended_at | timestamp with time zone |           |          |
+
+
+                                 Table "public.builds"
+     Column      |           Type           | Collation | Nullable |      Default
+-----------------+--------------------------+-----------+----------+-------------------
+ id              | text                     |           | not null |
+ code_build_id   | text                     |           |          |
+ status          | text                     |           | not null |
+ created_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ started_at      | timestamp with time zone |           |          |
+ done_at         | timestamp with time zone |           |          |
+ failure_reason  | text                     |           |          |
+ git_commit_id   | text                     |           |          |
+ git_commit_msg  | text                     |           |          |
+ git_branch_name | text                     |           |          |
+ git_dirty       | boolean                  |           |          |
+ phase           | text                     |           |          | 'submitted'::text
+ project_id      | text                     |           |          |
+Indexes:
+    "builds_pkey" PRIMARY KEY, btree (id)
+    "builds_code_build_id_key" UNIQUE CONSTRAINT, btree (code_build_id)
+Foreign-key constraints:
+    "builds_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+Referenced by:
+    TABLE "deployments" CONSTRAINT "deployments_build_id_fkey" FOREIGN KEY (build_id) REFERENCES builds(id)
+Triggers:
+    builds_update_trigger BEFORE UPDATE ON builds FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                         Table "public.custom_certificates"
+    Column    |           Type           | Collation | Nullable |      Default
+--------------+--------------------------+-----------+----------+-------------------
+ id           | text                     |           | not null |
+ subject      | text                     |           | not null |
+ full_chain   | text                     |           | not null |
+ private_key  | text                     |           | not null |
+ not_after    | timestamp with time zone |           | not null |
+ created_at   | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at   | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ deleted_at   | timestamp with time zone |           |          |
+ acm_cert_arn | text                     |           |          |
+Indexes:
+    "custom_certificates_pkey" PRIMARY KEY, btree (id)
+    "custom_certificates_unique_subject" UNIQUE, btree (subject) WHERE deleted_at IS NULL
+Referenced by:
+    TABLE "domains" CONSTRAINT "domains_custom_certificate_id_fkey" FOREIGN KEY (custom_certificate_id) REFERENCES custom_certificates(id)
+Triggers:
+    sync_custom_certificates_updated_at BEFORE UPDATE ON custom_certificates FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                               Table "public.deployments"
+      Column       |           Type           | Collation | Nullable |      Default
+-------------------+--------------------------+-----------+----------+-------------------
+ id                | text                     |           | not null |
+ project_id        | text                     |           | not null |
+ created_at        | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at        | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ ecs_deployment_id | text                     |           |          |
+ cluster_arn       | text                     |           |          |
+ build_id          | text                     |           |          |
+ state             | text                     |           | not null | 'pending'::text
+ image_tag         | text                     |           |          |
+ redeployment_of   | text                     |           |          |
+ description       | text                     |           |          |
+ created_via       | text                     |           |          |
+Indexes:
+    "deployments_pkey" PRIMARY KEY, btree (id)
+    "deployments_ecs_deployment_id_key" UNIQUE CONSTRAINT, btree (ecs_deployment_id)
+    "most_recent_deployment_idx" btree (project_id, created_at)
+Foreign-key constraints:
+    "deployments_build_id_fkey" FOREIGN KEY (build_id) REFERENCES builds(id)
+    "deployments_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+    "deployments_redeployment_of_fkey" FOREIGN KEY (redeployment_of) REFERENCES deployments(id)
+Referenced by:
+    TABLE "deployments" CONSTRAINT "deployments_redeployment_of_fkey" FOREIGN KEY (redeployment_of) REFERENCES deployments(id)
+Triggers:
+    deployments_update_trigger BEFORE UPDATE ON deployments FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                        Table "public.device_auth_sessions"
+    Column    |           Type           | Collation | Nullable |      Default
+--------------+--------------------------+-----------+----------+-------------------
+ token        | character(16)            |           | not null |
+ user_id      | text                     |           |          |
+ started_at   | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ completed_at | timestamp with time zone |           |          |
+Indexes:
+    "device_auth_sessions_pkey" PRIMARY KEY, btree (token)
+Foreign-key constraints:
+    "device_auth_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+Triggers:
+    enforce_auth_session_immutability BEFORE DELETE ON device_auth_sessions FOR EACH ROW EXECUTE FUNCTION prevent_auth_session_token_deletion()
+    enforce_single_use_device_auth_tokens BEFORE DELETE OR UPDATE ON device_auth_sessions FOR EACH ROW EXECUTE FUNCTION prevent_reused_device_auth_tokens()
+    notify_changes AFTER INSERT OR DELETE OR UPDATE ON device_auth_sessions FOR EACH ROW EXECUTE FUNCTION notify_on_change('device_auth_session_changes')
+
+
+                      Table "public.domains"
+        Column         |  Type   | Collation | Nullable | Default
+-----------------------+---------+-----------+----------+---------
+ fqdn                  | text    |           | not null |
+ project_id            | text    |           | not null |
+ custom_certificate_id | text    |           |          |
+ has_alb               | boolean |           |          | false
+Indexes:
+    "domains_pkey" PRIMARY KEY, btree (fqdn)
+    "domains_project_id" btree (project_id)
+Foreign-key constraints:
+    "domains_custom_certificate_id_fkey" FOREIGN KEY (custom_certificate_id) REFERENCES custom_certificates(id)
+    "domains_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+
+
+                               Table "public.events"
+   Column    |           Type           | Collation | Nullable |      Default
+-------------+--------------------------+-----------+----------+-------------------
+ id          | text                     |           | not null |
+ raw_event   | jsonb                    |           | not null |
+ inserted_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "events_pkey" PRIMARY KEY, btree (id)
+    "idx_event_type" btree ((raw_event ->> 'detail-type'::text))
+
+
+          Table "public.feature_flags"
+ Column | Type | Collation | Nullable | Default
+--------+------+-----------+----------+---------
+ entity | text |           | not null |
+ flag   | text |           | not null |
+Indexes:
+    "feature_flags_pkey" PRIMARY KEY, btree (entity, flag)
+    "idx_feature_flags_entity" btree (entity)
+
+
+                             Table "public.gh_connections"
+     Column      |           Type           | Collation | Nullable |      Default
+-----------------+--------------------------+-----------+----------+-------------------
+ token_id        | text                     |           | not null |
+ user_id         | text                     |           | not null |
+ from_url        | text                     |           |          |
+ installation_id | bigint                   |           |          |
+ created_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "gh_connections_pkey" PRIMARY KEY, btree (token_id)
+Foreign-key constraints:
+    "gh_connections_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+
+
+                         Table "public.gh_installation_repos"
+     Column      |           Type           | Collation | Nullable |      Default
+-----------------+--------------------------+-----------+----------+-------------------
+ installation_id | bigint                   |           | not null |
+ repo_id         | bigint                   |           | not null |
+ owner           | text                     |           | not null |
+ name            | text                     |           | not null |
+ created_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "gh_installation_repos_pkey" PRIMARY KEY, btree (installation_id, repo_id)
+Foreign-key constraints:
+    "gh_installation_repos_installation_id_fkey" FOREIGN KEY (installation_id) REFERENCES gh_installations(id) ON DELETE CASCADE
+Referenced by:
+    TABLE "gh_repo_links" CONSTRAINT "gh_repo_links_installation_id_repo_id_fkey" FOREIGN KEY (installation_id, repo_id) REFERENCES gh_installation_repos(installation_id, repo_id) ON DELETE CASCADE
+
+
+                            Table "public.gh_installations"
+     Column      |           Type           | Collation | Nullable |      Default
+-----------------+--------------------------+-----------+----------+-------------------
+ id              | bigint                   |           | not null |
+ gh_account_id   | bigint                   |           | not null |
+ gh_account_name | text                     |           | not null |
+ gh_account_type | text                     |           | not null |
+ created_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "gh_installations_pkey" PRIMARY KEY, btree (id)
+Referenced by:
+    TABLE "gh_installation_repos" CONSTRAINT "gh_installation_repos_installation_id_fkey" FOREIGN KEY (installation_id) REFERENCES gh_installations(id) ON DELETE CASCADE
+
+
+                             Table "public.gh_repo_links"
+     Column      |           Type           | Collation | Nullable |      Default
+-----------------+--------------------------+-----------+----------+-------------------
+ installation_id | bigint                   |           | not null |
+ repo_id         | bigint                   |           | not null |
+ project_id      | text                     |           | not null |
+ branch          | text                     |           |          |
+ created_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "gh_repo_links_pkey" PRIMARY KEY, btree (installation_id, repo_id)
+    "gh_repo_links_project_id_key" UNIQUE CONSTRAINT, btree (project_id)
+Foreign-key constraints:
+    "gh_repo_links_installation_id_repo_id_fkey" FOREIGN KEY (installation_id, repo_id) REFERENCES gh_installation_repos(installation_id, repo_id) ON DELETE CASCADE
+    "gh_repo_links_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+
+
+                          Table "public.project_config"
+   Column   |           Type           | Collation | Nullable |      Default
+------------+--------------------------+-----------+----------+-------------------
+ project_id | text                     |           | not null |
+ raw_json   | jsonb                    |           | not null |
+ created_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "project_config_pkey" PRIMARY KEY, btree (project_id)
+    "idx_project_config_cloudmap_namespace_id_partial" btree ((raw_json -> 'cloudmap_namespace_id'::text)) WHERE (raw_json -> 'cloudmap_namespace_id'::text) IS NOT NULL
+Foreign-key constraints:
+    "project_config_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+Triggers:
+    project_config_update_trigger BEFORE UPDATE ON project_config FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                             Table "public.projects"
+   Column   |           Type           | Collation | Nullable |      Default
+------------+--------------------------+-----------+----------+-------------------
+ id         | text                     |           | not null |
+ user_id    | text                     |           | not null |
+ name       | text                     |           | not null |
+ secret     | text                     |           | not null |
+ nonce      | text                     |           | not null |
+ created_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ deleted_at | timestamp with time zone |           |          |
+ repo_uri   | text                     |           |          |
+Indexes:
+    "projects_pkey" PRIMARY KEY, btree (id)
+    "projects_deleted_at" btree (deleted_at)
+    "projects_unique_non_deleted_project_name_per_user" UNIQUE, btree (user_id, name) WHERE deleted_at IS NULL
+    "unique_name_nonce_active_projects" UNIQUE, btree (name, nonce) WHERE deleted_at IS NULL
+Foreign-key constraints:
+    "projects_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+Referenced by:
+    TABLE "builds" CONSTRAINT "builds_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+    TABLE "deployments" CONSTRAINT "deployments_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+    TABLE "domains" CONSTRAINT "domains_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+    TABLE "gh_repo_links" CONSTRAINT "gh_repo_links_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+    TABLE "project_config" CONSTRAINT "project_config_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    TABLE "resources" CONSTRAINT "resources_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+Triggers:
+    projects_update_trigger BEFORE UPDATE ON projects FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                             Table "public.resources"
+   Column   |           Type           | Collation | Nullable |      Default
+------------+--------------------------+-----------+----------+-------------------
+ id         | text                     |           | not null |
+ project_id | text                     |           | not null |
+ type       | text                     |           | not null |
+ data       | bytea                    |           |          |
+ config     | bytea                    |           |          |
+ created_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ deleted_at | timestamp with time zone |           |          |
+ state      | text                     |           | not null |
+Indexes:
+    "resources_pkey" PRIMARY KEY, btree (id)
+    "resources_proj_id_deleted_at_idx" btree (project_id, deleted_at)
+    "unique_type_project_id_non_deleted_resources" UNIQUE, btree (type, project_id) WHERE deleted_at IS NULL
+Foreign-key constraints:
+    "resources_project_id_fkey" FOREIGN KEY (project_id) REFERENCES projects(id)
+Triggers:
+    resources_update_trigger BEFORE UPDATE ON resources FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                             Table "public.subscriptions"
+     Column      |           Type           | Collation | Nullable |      Default
+-----------------+--------------------------+-----------+----------+-------------------
+ subscription_id | text                     |           | not null |
+ type            | text                     |           | not null |
+ quantity        | integer                  |           |          | 1
+ created_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at      | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ user_id         | text                     |           | not null |
+Indexes:
+    "subscriptions_pkey" PRIMARY KEY, btree (subscription_id)
+    "user_id_type" UNIQUE CONSTRAINT, btree (user_id, type)
+Foreign-key constraints:
+    "subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+Triggers:
+    subscriptions_update_trigger BEFORE UPDATE ON subscriptions FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+                                  Table "public.tasks"
+      Column       |           Type           | Collation | Nullable |      Default
+-------------------+--------------------------+-----------+----------+-------------------
+ id                | text                     |           | not null |
+ task_arn          | text                     |           | not null |
+ ecs_deployment_id | text                     |           | not null |
+ state             | text                     |           | not null |
+ desired_state     | text                     |           | not null |
+ event_version     | integer                  |           | not null |
+ started_at        | timestamp with time zone |           |          |
+ stopping_at       | timestamp with time zone |           |          |
+ stopped_at        | timestamp with time zone |           |          |
+ stopped_reason    | text                     |           |          |
+ stop_code         | text                     |           |          |
+ inserted_at       | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at        | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+Indexes:
+    "tasks_pkey" PRIMARY KEY, btree (task_arn)
+    "ecs_depl_id_idx" btree (ecs_deployment_id)
+    "tasks_id_key" UNIQUE CONSTRAINT, btree (id)
+
+
+                           Table "public.team_invites"
+   Column   |           Type           | Collation | Nullable |      Default
+------------+--------------------------+-----------+----------+-------------------
+ id         | text                     |           | not null |
+ team_id    | text                     |           | not null |
+ email_anon | text                     |           | not null |
+ email_hash | bytea                    |           | not null |
+ created_at | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ expires_at | timestamp with time zone |           | not null |
+Indexes:
+    "team_invites_pkey" PRIMARY KEY, btree (id)
+    "idx_team_invites_team_id" btree (team_id)
+    "idx_team_invites_unique_team_id_email_hash" UNIQUE, btree (team_id, email_hash)
+Foreign-key constraints:
+    "team_invites_team_id_fkey" FOREIGN KEY (team_id) REFERENCES users(user_id)
+
+
+           Table "public.team_memberships"
+    Column    | Type | Collation | Nullable | Default
+--------------+------+-----------+----------+---------
+ team_user_id | text |           | not null |
+ user_id      | text |           | not null |
+Indexes:
+    "team_memberships_pkey" PRIMARY KEY, btree (team_user_id, user_id)
+Check constraints:
+    "team_memberships_check" CHECK (team_user_id <> user_id)
+Foreign-key constraints:
+    "team_memberships_team_user_id_fkey" FOREIGN KEY (team_user_id) REFERENCES users(user_id)
+    "team_memberships_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+
+
+                                Table "public.users"
+    Column    |           Type           | Collation | Nullable |      Default
+--------------+--------------------------+-----------+----------+-------------------
+ account_name | text                     |           | not null |
+ key          | text                     |           |          |
+ account_tier | text                     |           | not null | 'basic'::text
+ user_id      | text                     |           | not null |
+ auth0_id     | text                     |           |          |
+ deleted_at   | timestamp with time zone |           |          |
+ created_at   | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ updated_at   | timestamp with time zone |           | not null | CURRENT_TIMESTAMP
+ suspended_at | timestamp with time zone |           |          |
+Indexes:
+    "users_pkey" PRIMARY KEY, btree (user_id)
+    "users_key_key" UNIQUE CONSTRAINT, btree (key)
+    "users_user_id_key" UNIQUE CONSTRAINT, btree (user_id)
+Referenced by:
+    TABLE "device_auth_sessions" CONSTRAINT "device_auth_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+    TABLE "gh_connections" CONSTRAINT "gh_connections_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+    TABLE "projects" CONSTRAINT "projects_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+    TABLE "subscriptions" CONSTRAINT "subscriptions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+    TABLE "team_invites" CONSTRAINT "team_invites_team_id_fkey" FOREIGN KEY (team_id) REFERENCES users(user_id)
+    TABLE "team_memberships" CONSTRAINT "team_memberships_team_user_id_fkey" FOREIGN KEY (team_user_id) REFERENCES users(user_id)
+    TABLE "team_memberships" CONSTRAINT "team_memberships_user_id_fkey" FOREIGN KEY (user_id) REFERENCES users(user_id)
+Triggers:
+    users_update_trigger BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION sync_updated_at()
+
+
+

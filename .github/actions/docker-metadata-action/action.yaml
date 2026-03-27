@@ -1,0 +1,76 @@
+name: 'docker-metadata-action'
+description: 'Wraps docker/metadata-action with common pre-packaged configuration'
+
+inputs:
+  image-title:
+    description: 'Container image title to be added to standard image labels'
+    required: true
+  image-description:
+    description: 'Container image description to be added to standard image labels'
+    required: true
+  images:
+    description: 'Multiline input, one fully specified target image per line'
+    required: true
+  set-output-env:
+    description: 'Should the action additionally set environment variables with its outputs?'
+    required: false
+    default: 'false'
+  enable-production-tag:
+    description: 'Add `production` tag to the list of image tags'
+    required: false
+    default: 'false'
+
+outputs:
+  version:
+    description: 'Generated Docker image version'
+    value: ${{ steps.meta.outputs.version }}
+  tags:
+    description: 'Generated Docker tags'
+    value: ${{ steps.meta.outputs.tags }}
+  labels:
+    description: 'Generated Docker labels'
+    value: ${{ steps.meta.outputs.labels }}
+  annotations:
+    description: 'Generated annotations'
+    value: ${{ steps.meta.outputs.annotations }}
+  json:
+    description: 'JSON output of tags and labels'
+    value: ${{ steps.meta.outputs.json }}
+  bake-file-tags:
+    description: 'Bake definition file with tags'
+    value: ${{ steps.meta.outputs.bake-file-tags }}
+  bake-file-labels:
+    description: 'Bake definition file with labels'
+    value: ${{ steps.meta.outputs.bake-file-labels }}
+  bake-file-annotations:
+    description: 'Bake definition file with annotations'
+    value: ${{ steps.meta.outputs.bake-file-annotations }}
+  bake-file:
+    description: 'Bake definition file with tags and labels'
+    value: ${{ steps.meta.outputs.bake-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Extract metadata (tags, labels) for the container image
+      id: meta
+      uses: docker/metadata-action@902fa8ec7d6ecbf8d84d538b9b233a880e428804 # v5.7.0
+      env:
+        # See https://github.com/docker/metadata-action?tab=readme-ov-file#environment-variables
+        DOCKER_METADATA_PR_HEAD_SHA: 'true'
+        DOCKER_METADATA_SHORT_SHA_LENGTH: '8'
+        DOCKER_METADATA_ANNOTATIONS_LEVELS: 'manifest,index'
+        DOCKER_METADATA_SET_OUTPUT_ENV: ${{ inputs.set-output-env }}
+      with:
+        flavor: latest=false
+        labels: |
+          org.opencontainers.image.title=${{ inputs.image-title }}
+          org.opencontainers.image.description=${{ inputs.image-description }}
+        tags: |
+          type=semver,priority=900,pattern={{version}}
+          type=semver,priority=800,pattern={{major}}.{{minor}}
+          type=ref,priority=700,event=pr
+          type=sha,priority=600,prefix=git-,suffix=,format=short
+          type=raw,priority=200,value=production,enable=${{ inputs.enable-production-tag == 'true' }}
+          type=raw,priority=100,value=latest,enable={{is_default_branch}}
+        images: ${{ inputs.images }}

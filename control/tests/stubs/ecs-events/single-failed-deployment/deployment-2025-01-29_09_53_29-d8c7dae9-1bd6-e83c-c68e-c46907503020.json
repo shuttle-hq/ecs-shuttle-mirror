@@ -1,0 +1,20 @@
+{
+  "id": "d8c7dae9-1bd6-e83c-c68e-c46907503020",
+  "time": "2025-01-29T09:53:29Z",
+  "detail": {
+    "reason": "ECS deployment ecs-svc/5529211669539429548 in progress.",
+    "eventName": "SERVICE_DEPLOYMENT_IN_PROGRESS",
+    "eventType": "INFO",
+    "updatedAt": "2025-01-29T09:53:29.732Z",
+    "clusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/staging-user-cluster-fargate-1",
+    "deploymentId": "ecs-svc/5529211669539429548"
+  },
+  "region": "eu-west-2",
+  "source": "aws.ecs",
+  "account": "111122223333",
+  "version": "0",
+  "resources": [
+    "arn:aws:ecs:eu-west-2:111122223333:service/staging-user-cluster-fargate-1/proj_01JJRQG2TXYFWAKEBN23MAAR7A"
+  ],
+  "detail-type": "ECS Deployment State Change"
+}

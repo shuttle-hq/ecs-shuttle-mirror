@@ -1,0 +1,4 @@
+user: nobody
+group: nogroup
+graceful_shutdown_timeout: 100
+upstream_keepalive_pool_size: 100

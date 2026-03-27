@@ -1,0 +1,45 @@
+---
+# A set of common components that may be reused in multiple pipelines.
+# These components should require minimal configuration and should not be overridden.
+# The components are instantiated lazily, only when they are included into pipelines.
+
+extensions:
+  health_check: { }
+  athena_metrics_encoding: { }
+
+exporters:
+  # Write a summary of the processed telemetry resources to the collector output.
+  # Use the `debug/verbose` exporter to dump complete metric information.
+  # https://github.com/open-telemetry/opentelemetry-collector/tree/main/exporter/debugexporter
+  debug:
+    verbosity: basic
+
+  # Dump every resource (log, trace, or metric) object to the collector output.
+  # WARNING: this can be very verbose and can generate a huge amount of logs very quickly.
+  debug/verbose:
+    verbosity: detailed
+
+  # The exporter set up by `shuttle-runtime` is configured to unconditionally export
+  # all telemetry resources (i.e. logs, traces, and metrics). Not all export targets
+  # support all telemetry "types" (resources) though, and if a collector instance
+  # is given a configuration that does not have at least one consumer (pipeline) for
+  # a given resource type, the `otlp` receiver won't start the endpoint(s) for the
+  # "unconsumed" resource type(s). That, in turn, means that all user projects will
+  # throw an error every time the exporter attempts to send records of the
+  # "unconsumed" resource type(s). Therefore user telemetry configurations will always
+  # define at least one pipeline that targets each resource type, using this `nop`
+  # exporter for resource types that their target sink does not support.
+  #
+  # tl;dr don't worry if the `nop` exporter appears to be unused, it needs to be
+  # here, just leave it alone or things will start to break *fast*
+  nop: { }
+
+service:
+  ## NOTE: filter/transform tasks can be debugged with additional logging
+  ## https://opentelemetry.io/docs/collector/internal-telemetry/#configure-internal-logs
+  # telemetry:
+  #   logs:
+  #     level: debug
+  extensions:
+    - health_check
+    - athena_metrics_encoding

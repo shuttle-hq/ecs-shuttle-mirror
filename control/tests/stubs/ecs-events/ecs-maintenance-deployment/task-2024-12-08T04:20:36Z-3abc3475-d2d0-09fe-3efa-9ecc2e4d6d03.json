@@ -1,0 +1,45 @@
+{
+  "version": "0",
+  "id": "3abc3475-d2d0-09fe-3efa-9ecc2e4d6d03",
+  "detail-type": "ECS Task State Change",
+  "source": "aws.ecs",
+  "account": "111122223333",
+  "time": "2024-12-08T04:20:36Z",
+  "region": "eu-west-2",
+  "replay-name": "dump-90b64d53-b713-4cea-819d-a1c454dd9dc7",
+  "resources": [
+    "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f"
+  ],
+  "detail": {
+    "attachments": [],
+    "availabilityZone": "eu-west-2b",
+    "capacityProviderName": "FARGATE",
+    "clusterArn": "arn:aws:ecs:eu-west-2:111122223333:cluster/production-user-cluster-fargate-1",
+    "connectivity": "CONNECTED",
+    "connectivityAt": "2024-11-12T13:37:59.458Z",
+    "containers": [],
+    "cpu": "256",
+    "createdAt": "2024-11-12T13:37:55.932Z",
+    "desiredStatus": "RUNNING",
+    "enableExecuteCommand": false,
+    "ephemeralStorage": {
+      "sizeInGiB": 20
+    },
+    "group": "service:proj_01JAV71TFVF70B3CC6S032RFHQ",
+    "launchType": "FARGATE",
+    "lastStatus": "RUNNING",
+    "memory": "512",
+    "overrides": {
+      "containerOverrides": []
+    },
+    "platformVersion": "1.4.0",
+    "pullStartedAt": "2024-11-12T13:38:10.296Z",
+    "pullStoppedAt": "2024-11-12T13:38:16.726Z",
+    "startedAt": "2024-11-12T13:38:26.236Z",
+    "startedBy": "ecs-svc/0038612721299988918",
+    "taskArn": "arn:aws:ecs:eu-west-2:111122223333:task/production-user-cluster-fargate-1/847e7eb922ad4b39a0eef369877fa19f",
+    "taskDefinitionArn": "arn:aws:ecs:eu-west-2:111122223333:task-definition/proj_01JAV71TFVF70B3CC6S032RFHQ:5",
+    "updatedAt": "2024-12-08T04:20:36.638Z",
+    "version": 6
+  }
+}

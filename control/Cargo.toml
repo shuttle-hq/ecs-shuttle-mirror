@@ -1,0 +1,131 @@
+[package]
+name = "shuttle-control"
+version = "0.1.0"
+edition.workspace = true
+license = "?"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "create_acme_account"
+path = "bin/create_acme_account.rs"
+
+[features]
+local = [
+  "step-ca",
+  "shuttle-backends-internal/local",
+  "dep:aws-sdk-ec2",
+  "dep:dotenvy",
+]
+step-ca = []
+requires-docker = [
+  "shuttle-backends-internal/requires-docker",
+]
+logging-in-tests = [
+  "shuttle-backends-internal/logging-in-tests",
+]
+integration-tests = [
+  "dep:anyhow",
+  "aws-sdk-sqs/test-util",
+  "shuttle-common/integration-tests",
+  "shuttle-backends-internal/integration-tests",
+]
+
+[dependencies]
+shuttle-common = { workspace = true, features = ["models", "axum", "tracing-in-errors", "utoipa"] }
+shuttle-backends-internal = { workspace = true }
+
+anyhow = { workspace = true, optional = true }
+askama = { workspace = true }
+auth0_client = { workspace = true }
+async-posthog = { workspace = true }
+async-stripe = { workspace = true, default-features = false, features = [
+  "checkout",
+  "runtime-tokio-hyper-rustls",
+] }
+async-trait = { workspace = true }
+aws-config = { workspace = true, features = ["behavior-version-latest"] }
+aws-sdk-appconfigdata = { workspace = true }
+aws-sdk-acm = { workspace = true }
+aws-sdk-cloudwatchlogs = { workspace = true }
+aws-sdk-codebuild = { workspace = true }
+aws-sdk-ec2 = { workspace = true, optional = true}
+aws-sdk-ecr = { workspace = true }
+aws-sdk-ecs = { workspace = true }
+aws-sdk-elasticloadbalancingv2 = { workspace = true }
+aws-sdk-rds = { workspace = true }
+aws-sdk-s3 = { workspace = true }
+aws-sdk-servicediscovery = { workspace = true }
+aws-sdk-ssm = { workspace = true }
+aws-sdk-sqs = { workspace = true }
+axum = { workspace = true, features = ["default", "ws"] }
+axum-extra = { workspace = true }
+base64 = { workspace = true }
+bytes = { workspace = true }
+chrono = { workspace = true, features = ["serde"] }
+clap = { workspace = true }
+dotenvy = { workspace = true, optional = true }
+email_address = { workspace = true }
+futures-util = { workspace = true }
+generic-array = { workspace = true } # see ../Cargo.toml
+headers = { workspace = true }
+hex = { workspace = true }
+hmac = { workspace = true }
+http = { workspace = true }
+http-body-util = { workspace = true }
+instant-acme = { workspace = true }
+jsonwebtoken = { workspace = true }
+oci-spec = { workspace = true }
+octocrab = { workspace = true }
+prometheus = { workspace = true }
+rand = { workspace = true }
+rcgen = { workspace = true }
+reqwest = { workspace = true }
+rustls = { workspace = true }
+rustrict = { workspace = true }
+semver = { workspace = true }
+sendgrid = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["raw_value"] }
+serde_path_to_error = { workspace = true }
+serde_yaml = { workspace = true }
+sha2 = { workspace = true }
+sqlx = { workspace = true, features = [
+  "postgres",
+  "json",
+  "migrate",
+  "chrono",
+] }
+strum = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["full"] }
+tokio-util = { workspace = true, features = ["full"] }
+tower-http = { workspace = true, features = ["cors", "validate-request"] }
+tracing = { workspace = true, features = ["default"] }
+tracing-subscriber = { workspace = true, features = ["default", "env-filter"] }
+ulid = { workspace = true }
+url = { workspace = true, features = ["serde"] }
+utoipa = { workspace = true, features = ["axum_extras", "debug"] }
+utoipa-axum = { workspace = true }
+utoipa-rapidoc = { workspace = true }
+
+[dev-dependencies]
+anyhow = { workspace = true }
+aquamarine = { workspace = true }
+aws-sdk-appconfig = { workspace = true }
+aws-sdk-sqs = { workspace = true, features = ["test-util"] }
+aws-smithy-runtime-api = { workspace = true }
+dotenvy = { workspace = true }
+itertools = { workspace = true }
+pretty_assertions = { workspace = true }
+rstest = { workspace = true }
+serde_assert = { workspace = true }
+test-log = { workspace = true }
+testcontainers = { workspace = true, features = ["postgres", "watchdog", "http_wait", "localstack"] }
+tokio-test = { workspace = true }
+tokio-tungstenite = { workspace = true }
+tower = { workspace = true, features = ["util"] }
+wiremock = { workspace = true }
